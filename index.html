@@ -12,25 +12,44 @@
   :root {
     --bg: #f6f7f9; --card: #fff; --text: #1d1f23; --sub: #7a808a; --line: #e6e8ec;
     --out: #e5484d; --in: #2f7de1; --accent: #1d1f23; --today: #fff4d6; --sun: #e5484d; --sat: #2f7de1;
+    --tabh: 60px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font-family: -apple-system, "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
-  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  body { padding-top: env(safe-area-inset-top); }
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
   input, textarea { font: inherit; color: inherit; }
-  .wrap { max-width: 520px; margin: 0 auto; padding: 12px 10px 40px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 12px 10px calc(var(--tabh) + 30px + env(safe-area-inset-bottom)); }
+  .view { display: none; } .view.on { display: block; }
+  .c-in { color: var(--in); } .c-out { color: var(--out); }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h3 small { font-weight: 600; font-size: 13px; color: var(--sub); }
+  .page-title { font-size: 22px; font-weight: 800; margin: 6px 4px 14px; }
+  .empty { color: var(--sub); font-size: 14px; text-align: center; padding: 30px 0; }
+  .saved { font-size: 12px; color: var(--sub); height: 16px; margin-top: 4px; text-align: right; }
+  textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    background: var(--bg); outline: none; resize: vertical; font-size: 15px; line-height: 1.6; }
+  textarea:focus { border-color: var(--accent); background: #fff; }
+
+  /* 아래 탭 */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line);
+    display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  .tabbar button { flex: 1; max-width: 180px; height: var(--tabh); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; font-size: 12px; color: var(--sub); font-weight: 600; }
+  .tabbar button .ic { font-size: 20px; line-height: 1; filter: grayscale(1); opacity: .55; }
+  .tabbar button.on { color: var(--text); }
+  .tabbar button.on .ic { filter: none; opacity: 1; }
 
   /* 이번 달 요약 */
-  .summary { background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 10px; }
   .summary .label { font-size: 13px; color: var(--sub); }
   .summary .big { font-size: 32px; font-weight: 800; color: var(--out); margin: 2px 0 10px; letter-spacing: -0.5px; }
   .summary .row { display: flex; gap: 16px; font-size: 14px; color: var(--sub); }
   .summary .row b { font-weight: 700; }
-  .c-in { color: var(--in); } .c-out { color: var(--out); }
 
   /* 달력 */
-  .cal { background: var(--card); border-radius: 16px; padding: 10px 6px 8px; }
+  .cal { padding: 10px 6px 8px; }
   .cal-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 10px; }
   .cal-head h1 { font-size: 20px; margin: 0; font-weight: 800; }
   .cal-head .nav { display: flex; gap: 4px; align-items: center; }
@@ -44,125 +63,201 @@
     display: flex; flex-direction: column; align-items: stretch; overflow: hidden; border-radius: 0; }
   .day:active { background: var(--bg); }
   .day.other { visibility: hidden; }
-  .day .num { font-size: 13px; font-weight: 600; padding-left: 3px; display: flex; align-items: center; gap: 3px; }
+  .day .num { font-size: 13px; font-weight: 600; padding-left: 3px; }
   .day.sun .num { color: var(--sun); } .day.sat .num { color: var(--sat); }
   .day.today { background: var(--today); border-radius: 8px; }
   .day .amt { font-size: 10.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; letter-spacing: -0.4px;
-    padding-left: 2px; overflow: hidden; text-overflow: clip; }
+    padding-left: 2px; overflow: hidden; }
   .day .marks { margin-top: auto; display: flex; gap: 3px; padding-left: 3px; font-size: 9.5px; color: var(--sub); align-items: center; }
   .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sub); display: inline-block; }
   .todo-badge.done { color: #2a9d5c; }
 
-  .tools { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+  .tools { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
   .tools button { font-size: 13px; color: var(--sub); padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
 
-  /* 날짜 상세 */
-  .detail { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 10;
-    transform: translateX(100%); transition: transform .22s ease; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  .detail.open { transform: none; }
-  .d-head { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 10px 8px; z-index: 1; }
-  .d-head button { width: 40px; height: 40px; font-size: 22px; border-radius: 10px; }
-  .d-head h2 { margin: 0; font-size: 19px; font-weight: 800; flex: 1; }
-  .d-head .arrows button { font-size: 18px; }
-  .sec { background: var(--card); border-radius: 16px; padding: 14px 14px; margin: 0 10px 10px; }
-  .sec h3 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
-  .sec h3 small { font-weight: 600; font-size: 13px; color: var(--sub); }
+  /* 전체 화면 패널 (날짜 상세, 폴더, 글) */
+  .panel { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 10;
+    padding: env(safe-area-inset-top) 0 calc(30px + env(safe-area-inset-bottom)); display: none; }
+  .panel.on { display: block; animation: slide .18s ease; }
+  @keyframes slide { from { transform: translateX(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .panel .inner { max-width: 560px; margin: 0 auto; }
+  .p-head { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; gap: 6px; padding: 10px 8px; z-index: 1; }
+  .p-head button { min-width: 40px; height: 40px; font-size: 22px; border-radius: 10px; }
+  .p-head .txtbtn { font-size: 14px; color: var(--sub); padding: 0 8px; }
+  .p-head h2 { margin: 0; font-size: 19px; font-weight: 800; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel .card { margin: 0 10px 10px; }
+
   .add-row { display: flex; gap: 6px; }
   .add-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); outline: none; font-size: 15px; }
   .add-row input:focus { border-color: var(--accent); background: #fff; }
-  .add-row .add { background: var(--accent); color: #fff; border-radius: 10px; padding: 0 14px; font-weight: 700; flex-shrink: 0; }
+  .add { background: var(--accent); color: #fff !important; border-radius: 10px; padding: 0 14px; font-weight: 700; flex-shrink: 0; }
   ul.list { list-style: none; padding: 0; margin: 10px 0 0; }
   ul.list li { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid var(--line); font-size: 15px; }
   ul.list li:first-child { border-top: 0; }
   ul.list li .txt { flex: 1; word-break: break-all; }
   ul.list li.done .txt { color: var(--sub); text-decoration: line-through; }
   ul.list li input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; margin: 0; }
-  ul.list li .del { color: #b8bcc4; font-size: 18px; width: 28px; height: 28px; flex-shrink: 0; }
+  .del { color: #b8bcc4; font-size: 18px; width: 28px; height: 28px; flex-shrink: 0; }
   ul.list li .money { font-weight: 700; white-space: nowrap; }
   .type-toggle { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; margin-bottom: 8px; }
   .type-toggle button { flex: 1; padding: 7px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--sub); }
   .type-toggle button.on.out { background: #fff; color: var(--out); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .type-toggle button.on.in { background: #fff; color: var(--in); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .money-inputs { display: flex; flex-direction: column; gap: 6px; }
-  textarea { width: 100%; min-height: 160px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
-    background: var(--bg); outline: none; resize: vertical; font-size: 15px; line-height: 1.6; }
-  textarea:focus { border-color: var(--accent); background: #fff; }
-  .empty { color: var(--sub); font-size: 13px; margin: 10px 0 0; }
-  .saved { font-size: 12px; color: var(--sub); height: 16px; margin-top: 4px; text-align: right; }
+
+  /* 폴더 */
+  .new-btn { width: 100%; padding: 13px; border-radius: 14px; border: 1.5px dashed #c9cdd4; color: var(--sub); font-weight: 700; font-size: 15px; margin-bottom: 10px; background: transparent; }
+  .folders { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .folder { background: var(--card); border-radius: 16px; padding: 16px 14px; text-align: left; display: flex; flex-direction: column; gap: 6px; min-height: 96px; }
+  .folder .fi { font-size: 26px; }
+  .folder .fn { font-weight: 700; font-size: 15px; word-break: break-all; }
+  .folder .fc { font-size: 12px; color: var(--sub); }
+  .btn-row { display: flex; gap: 8px; margin: 0 10px 10px; }
+  .btn-row button { flex: 1; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 14px; background: var(--card); border: 1px solid var(--line); }
+  .items { background: var(--card); border-radius: 16px; margin: 0 10px; overflow: hidden; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-top: 1px solid var(--line); width: 100%; text-align: left; }
+  .item:first-child { border-top: 0; }
+  .item:active { background: var(--bg); }
+  .item .ii { font-size: 22px; flex-shrink: 0; }
+  .item .ib { flex: 1; min-width: 0; }
+  .item .it { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .is { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+
+  /* 글 쓰기 */
+  .note-title { width: 100%; border: 0; background: transparent; outline: none; font-size: 22px; font-weight: 800; padding: 6px 16px 10px; }
+  .note-body { width: 100%; border: 0; background: transparent; outline: none; resize: none; font-size: 16px; line-height: 1.75;
+    padding: 0 16px; min-height: 60vh; }
+  .note-body:focus { background: transparent; }
+  .note-meta { font-size: 12px; color: var(--sub); padding: 0 16px 8px; }
+
+  .site-url { text-align: center; font-size: 11px; color: #a3a8b0; margin-top: 18px; user-select: all; word-break: break-all; }
+  @media (min-width: 900px) { .folders { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <section class="summary">
-    <div class="label" id="sumLabel">이번 달 쓴 돈</div>
-    <div class="big" id="sumOut">0원</div>
-    <div class="row">
-      <span>수입 <b class="c-in" id="sumIn">0원</b></span>
-      <span>남은 돈 <b id="sumNet">0원</b></span>
-    </div>
-  </section>
-
-  <section class="cal">
-    <div class="cal-head">
-      <h1 id="monthTitle"></h1>
-      <div class="nav">
-        <button class="today-btn" id="todayBtn">오늘</button>
-        <button id="prevBtn" aria-label="이전 달">‹</button>
-        <button id="nextBtn" aria-label="다음 달">›</button>
+  <!-- 달력 탭 -->
+  <section class="view" id="v-cal">
+    <section class="card summary">
+      <div class="label" id="sumLabel">이번 달 쓴 돈</div>
+      <div class="big" id="sumOut">0원</div>
+      <div class="row">
+        <span>수입 <b class="c-in" id="sumIn">0원</b></span>
+        <span>남은 돈 <b id="sumNet">0원</b></span>
       </div>
+    </section>
+
+    <section class="card cal">
+      <div class="cal-head">
+        <h1 id="monthTitle"></h1>
+        <div class="nav">
+          <button class="today-btn" id="todayBtn">오늘</button>
+          <button id="prevBtn" aria-label="이전 달">‹</button>
+          <button id="nextBtn" aria-label="다음 달">›</button>
+        </div>
+      </div>
+      <div class="grid" id="dows"></div>
+      <div class="grid" id="days"></div>
+    </section>
+
+    <section class="card">
+      <h3>메모장</h3>
+      <textarea id="memoInput" placeholder="날짜와 상관없이 적어두고 싶은 것"></textarea>
+      <div class="saved" id="memoSaved"></div>
+    </section>
+
+    <div class="tools">
+      <button id="exportBtn">백업 내보내기</button>
+      <button id="importBtn">백업 불러오기</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
-    <div class="grid" id="dows"></div>
-    <div class="grid" id="days"></div>
   </section>
 
-  <div class="tools">
-    <button id="exportBtn">백업 내보내기</button>
-    <button id="importBtn">백업 불러오기</button>
-    <input type="file" id="importFile" accept="application/json,.json" hidden>
-  </div>
+  <!-- 공부 / 취업 탭 (폴더 목록) -->
+  <section class="view" id="v-folders">
+    <div class="page-title" id="fTitle"></div>
+    <button class="new-btn" id="newFolderBtn">+ 새 폴더</button>
+    <div class="folders" id="folderGrid"></div>
+  </section>
+
+  <div class="site-url">https://pcpcsm2.github.io/schedule_web/</div>
 </div>
 
-<section class="detail" id="detail" aria-hidden="true">
-  <div class="d-head">
-    <button id="backBtn" aria-label="뒤로">←</button>
-    <h2 id="dTitle"></h2>
-    <span class="arrows">
+<nav class="tabbar">
+  <button data-tab="cal"><span class="ic">📅</span>달력</button>
+  <button data-tab="study"><span class="ic">📚</span>공부</button>
+  <button data-tab="job"><span class="ic">💼</span>취업</button>
+</nav>
+
+<!-- 날짜 상세 -->
+<section class="panel" id="p-day">
+  <div class="inner">
+    <div class="p-head">
+      <button class="back" aria-label="뒤로">←</button>
+      <h2 id="dTitle"></h2>
       <button id="dPrev" aria-label="전날">‹</button>
       <button id="dNext" aria-label="다음날">›</button>
-    </span>
-  </div>
-
-  <div class="sec">
-    <h3>체크리스트 <small id="todoCount"></small></h3>
-    <form class="add-row" id="todoForm">
-      <input id="todoInput" placeholder="할 일 추가" autocomplete="off" enterkeyhint="done">
-      <button class="add" type="submit">추가</button>
-    </form>
-    <ul class="list" id="todoList"></ul>
-  </div>
-
-  <div class="sec">
-    <h3>돈 <small id="moneyDaySum"></small></h3>
-    <div class="type-toggle">
-      <button type="button" class="out on" data-type="out">지출 −</button>
-      <button type="button" class="in" data-type="in">수입 +</button>
     </div>
-    <form class="money-inputs" id="moneyForm">
-      <div class="add-row">
-        <input id="amountInput" inputmode="numeric" placeholder="금액" autocomplete="off">
-      </div>
-      <div class="add-row">
-        <input id="purposeInput" placeholder="목적 (예: 점심, 교통비)" autocomplete="off" enterkeyhint="done">
+    <div class="card">
+      <h3>체크리스트 <small id="todoCount"></small></h3>
+      <form class="add-row" id="todoForm">
+        <input id="todoInput" placeholder="할 일 추가" autocomplete="off" enterkeyhint="done">
         <button class="add" type="submit">추가</button>
+      </form>
+      <ul class="list" id="todoList"></ul>
+    </div>
+    <div class="card">
+      <h3>돈 <small id="moneyDaySum"></small></h3>
+      <div class="type-toggle">
+        <button type="button" class="out on" data-type="out">지출 −</button>
+        <button type="button" class="in" data-type="in">수입 +</button>
       </div>
-    </form>
-    <ul class="list" id="moneyList"></ul>
+      <form class="money-inputs" id="moneyForm">
+        <div class="add-row"><input id="amountInput" inputmode="numeric" placeholder="금액" autocomplete="off"></div>
+        <div class="add-row">
+          <input id="purposeInput" placeholder="목적 (예: 점심, 교통비)" autocomplete="off" enterkeyhint="done">
+          <button class="add" type="submit">추가</button>
+        </div>
+      </form>
+      <ul class="list" id="moneyList"></ul>
+    </div>
+    <div class="card">
+      <h3>메모</h3>
+      <textarea id="noteInput" placeholder="오늘 있었던 일, 생각, 무엇이든"></textarea>
+      <div class="saved" id="savedMsg"></div>
+    </div>
   </div>
+</section>
 
-  <div class="sec">
-    <h3>메모</h3>
-    <textarea id="noteInput" placeholder="오늘 있었던 일, 생각, 무엇이든"></textarea>
-    <div class="saved" id="savedMsg"></div>
+<!-- 폴더 안 -->
+<section class="panel" id="p-folder">
+  <div class="inner">
+    <div class="p-head">
+      <button class="back" aria-label="뒤로">←</button>
+      <h2 id="folderName"></h2>
+      <button class="txtbtn" id="renameFolderBtn">이름 변경</button>
+      <button class="txtbtn" id="deleteFolderBtn">삭제</button>
+    </div>
+    <div class="btn-row">
+      <button id="newNoteBtn">✏️ 새 글</button>
+      <button id="uploadBtn">📎 파일 올리기</button>
+      <input type="file" id="uploadInput" multiple hidden>
+    </div>
+    <div class="items" id="itemList"></div>
+  </div>
+</section>
+
+<!-- 글 -->
+<section class="panel" id="p-note">
+  <div class="inner">
+    <div class="p-head">
+      <button class="back" aria-label="뒤로">←</button>
+      <h2 id="noteFolderName" style="font-size:15px;color:var(--sub);font-weight:600"></h2>
+      <button class="txtbtn" id="deleteNoteBtn">삭제</button>
+    </div>
+    <input class="note-title" id="noteTitle" placeholder="제목">
+    <div class="note-meta" id="noteMeta"></div>
+    <textarea class="note-body" id="noteBody" placeholder="내용을 적어요"></textarea>
   </div>
 </section>
 
@@ -170,70 +265,143 @@
 (() => {
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
+  const SECTIONS = { study: '공부', job: '취업' };
 
-  // ---------- 저장소 ----------
+  // ---------- 글자 데이터 (localStorage) ----------
   let db = load();
+  function normalize(d) {
+    d = d && typeof d === 'object' ? d : {};
+    d.days = d.days || {};
+    d.memo = d.memo || '';
+    d.study = Array.isArray(d.study) ? d.study : [];
+    d.job = Array.isArray(d.job) ? d.job : [];
+    return d;
+  }
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || { days: {} }; }
-    catch { return { days: {} }; }
+    try { return normalize(JSON.parse(localStorage.getItem(KEY))); } catch { return normalize(null); }
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
-  function getDay(key) { return db.days[key] || { todos: [], money: [], note: '' }; }
-  function setDay(key, d) {
-    if (!d.todos.length && !d.money.length && !d.note.trim()) delete db.days[key];
-    else db.days[key] = d;
-    save();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); }
+    catch { alert('저장 공간이 부족해서 저장하지 못했어요.'); }
   }
-  // 브라우저가 저장 공간을 임의로 지우지 않게 요청
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+  // ---------- 파일 데이터 (IndexedDB) ----------
+  let idbP = null;
+  function idb() {
+    return idbP ||= new Promise((res, rej) => {
+      const r = indexedDB.open('myCalendarFiles', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function fileOp(mode, fn) {
+    const d = await idb();
+    return new Promise((res, rej) => {
+      const tx = d.transaction('files', mode);
+      const req = fn(tx.objectStore('files'));
+      tx.oncomplete = () => res(req && req.result);
+      tx.onerror = tx.onabort = () => rej(tx.error);
+    });
+  }
+  const filePut = (id, blob) => fileOp('readwrite', s => s.put(blob, id));
+  const fileGet = id => fileOp('readonly', s => s.get(id));
+  const fileDel = id => fileOp('readwrite', s => s.delete(id));
+  const fileClear = () => fileOp('readwrite', s => s.clear());
 
   // ---------- 유틸 ----------
   const pad = n => String(n).padStart(2, '0');
   const keyOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
   const fmt = n => n.toLocaleString('ko-KR');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DOW = ['일', '월', '화', '수', '목', '금', '토'];
-  function sums(d) {
-    let i = 0, o = 0;
-    d.money.forEach(x => x.type === 'in' ? i += x.amount : o += x.amount);
-    return { i, o };
+  const dateStr = ts => { const d = new Date(ts); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`; };
+  const sizeStr = b => b < 1024 ? b + 'B' : b < 1048576 ? (b / 1024).toFixed(0) + 'KB' : (b / 1048576).toFixed(1) + 'MB';
+  function fileIcon(name, type) {
+    if (/pdf/i.test(type) || /\.pdf$/i.test(name)) return '📕';
+    if (/^image\//.test(type)) return '🖼️';
+    if (/\.(hwp|hwpx|docx?|txt)$/i.test(name)) return '📄';
+    if (/\.(xlsx?|csv)$/i.test(name)) return '📊';
+    if (/\.(pptx?)$/i.test(name)) return '📙';
+    return '📎';
   }
+  function debounce(fn, ms) { let t = null; const f = () => { clearTimeout(t); t = setTimeout(() => { t = null; fn(); }, ms); };
+    f.flush = () => { if (t !== null) { clearTimeout(t); t = null; fn(); } }; return f; }
+
+  // ---------- 화면 이동 (주소 #으로 관리 → 폰 뒤로가기 지원) ----------
+  // #/cal, #/day/2026-12-06, #/study, #/study/f/<폴더>, #/study/f/<폴더>/n/<글>
+  const go = (h, replace) => replace ? location.replace(h) : (location.hash = h);
+  const leaveHooks = [];
+  function route() {
+    leaveHooks.splice(0).forEach(f => f());
+    const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    let tab = parts[0] === 'day' || !parts[0] ? 'cal' : parts[0];
+    if (!(tab === 'cal' || SECTIONS[tab])) tab = 'cal';
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    $('v-cal').classList.toggle('on', tab === 'cal');
+    $('v-folders').classList.toggle('on', tab !== 'cal');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+
+    if (tab === 'cal') {
+      if (parts[0] === 'day' && /^\d{4}-\d\d-\d\d$/.test(parts[1])) showDay(parts[1]);
+      renderMonth();
+    } else {
+      renderFolders(tab);
+      const folder = parts[1] === 'f' && db[tab].find(f => f.id === parts[2]);
+      if (folder && parts[3] === 'n') {
+        const note = folder.notes.find(n => n.id === parts[4]);
+        if (note) showNote(tab, folder, note); else go(`#/${tab}/f/${folder.id}`, true);
+      } else if (folder) showFolder(tab, folder);
+      else if (parts[1]) go(`#/${tab}`, true);
+    }
+  }
+  window.addEventListener('hashchange', route);
+  document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => go(`#/${b.dataset.tab}`, true));
+  document.querySelectorAll('.panel .back').forEach(b => b.onclick = () => {
+    // 앱을 이 화면에서 바로 연 경우에도 한 단계 위로 가게 함
+    const parts = location.hash.replace(/^#\/?/, '').split('/');
+    const up = parts[0] === 'day' ? '#/cal' : parts.length > 3 ? `#/${parts.slice(0, 3).join('/')}` : `#/${parts[0]}`;
+    if (history.state && history.state.inApp) history.back(); else go(up, true);
+  });
+  // 앱 안에서 이동한 기록인지 표시 (뒤로가기 판단용)
+  window.addEventListener('hashchange', () => { if (!history.state) history.replaceState({ inApp: true }, ''); });
 
   // ---------- 달력 ----------
-  const now = new Date();
-  let viewY = now.getFullYear(), viewM = now.getMonth();
+  function getDay(key) { return db.days[key] || { todos: [], money: [], note: '' }; }
+  function setDay(key, d) {
+    if (!d.todos.length && !d.money.length && !d.note.trim()) delete db.days[key]; else db.days[key] = d;
+    save();
+  }
+  function sums(d) { let i = 0, o = 0; d.money.forEach(x => x.type === 'in' ? i += x.amount : o += x.amount); return { i, o }; }
 
+  const t0 = new Date();
+  let viewY = t0.getFullYear(), viewM = t0.getMonth();
   $('dows').innerHTML = DOW.map(d => `<div class="dow">${d}</div>`).join('');
 
   function renderMonth() {
     $('monthTitle').textContent = `${viewY}년 ${viewM + 1}월`;
-    const nowD = new Date(); const isThisMonth = viewY === nowD.getFullYear() && viewM === nowD.getMonth();
+    const t = new Date();
+    const isThisMonth = viewY === t.getFullYear() && viewM === t.getMonth();
     $('sumLabel').textContent = isThisMonth ? '이번 달 쓴 돈' : `${viewM + 1}월에 쓴 돈`;
-
     const first = new Date(viewY, viewM, 1).getDay();
     const last = new Date(viewY, viewM + 1, 0).getDate();
-    const t = new Date();
     const todayKey = keyOf(t.getFullYear(), t.getMonth(), t.getDate());
     let html = '', mi = 0, mo = 0;
-
     for (let i = 0; i < first; i++) html += `<div class="day other"></div>`;
     for (let d = 1; d <= last; d++) {
-      const k = keyOf(viewY, viewM, d);
-      const day = getDay(k);
-      const { i, o } = sums(day);
+      const k = keyOf(viewY, viewM, d), day = getDay(k), { i, o } = sums(day);
       mi += i; mo += o;
       const w = (first + d - 1) % 7;
       const cls = ['day', w === 0 ? 'sun' : '', w === 6 ? 'sat' : '', k === todayKey ? 'today' : ''].join(' ');
       const doneCnt = day.todos.filter(x => x.done).length;
       let marks = '';
       if (day.todos.length) marks += `<span class="todo-badge ${doneCnt === day.todos.length ? 'done' : ''}">✓${doneCnt}/${day.todos.length}</span>`;
-      if (day.note.trim()) marks += `<span class="dot" title="메모"></span>`;
-      html += `<button class="${cls}" data-key="${k}">
-        <span class="num">${d}</span>
-        ${i ? `<span class="amt c-in">+${fmt(i)}</span>` : ''}
-        ${o ? `<span class="amt c-out">-${fmt(o)}</span>` : ''}
-        <span class="marks">${marks}</span>
-      </button>`;
+      if (day.note.trim()) marks += `<span class="dot"></span>`;
+      html += `<button class="${cls}" data-key="${k}"><span class="num">${d}</span>
+        ${i ? `<span class="amt c-in">+${fmt(i)}</span>` : ''}${o ? `<span class="amt c-out">-${fmt(o)}</span>` : ''}
+        <span class="marks">${marks}</span></button>`;
     }
     $('days').innerHTML = html;
     $('sumOut').textContent = fmt(mo) + '원';
@@ -241,28 +409,20 @@
     const net = mi - mo;
     $('sumNet').textContent = (net > 0 ? '+' : '') + fmt(net) + '원';
     $('sumNet').className = net < 0 ? 'c-out' : net > 0 ? 'c-in' : '';
-    fitAmounts();
+    if (document.activeElement !== $('memoInput')) $('memoInput').value = db.memo;
+    requestAnimationFrame(fitAmounts);
   }
-
-  // 큰 금액이 칸을 넘으면 글자를 줄임
   function fitAmounts() {
     document.querySelectorAll('.day .amt').forEach(el => {
-      let size = 10.5;
-      el.style.fontSize = size + 'px';
+      let size = 10.5; el.style.fontSize = size + 'px';
       while (el.scrollWidth > el.clientWidth && size > 7) { size -= 0.5; el.style.fontSize = size + 'px'; }
     });
   }
   window.addEventListener('resize', fitAmounts);
-
   $('prevBtn').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderMonth(); };
   $('nextBtn').onclick = () => { if (++viewM > 11) { viewM = 0; viewY++; } renderMonth(); };
   $('todayBtn').onclick = () => { const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth(); renderMonth(); };
-  $('days').addEventListener('click', e => {
-    const b = e.target.closest('.day[data-key]');
-    if (b) openDetail(b.dataset.key);
-  });
-
-  // 좌우로 밀어서 달 넘기기
+  $('days').addEventListener('click', e => { const b = e.target.closest('.day[data-key]'); if (b) go(`#/day/${b.dataset.key}`); });
   let sx = null, sy = null;
   $('days').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   $('days').addEventListener('touchend', e => {
@@ -272,106 +432,72 @@
     sx = null;
   });
 
+  // 메인 메모장
+  const saveMemo = debounce(() => { db.memo = $('memoInput').value; save(); $('memoSaved').textContent = '저장됨'; }, 500);
+  $('memoInput').addEventListener('input', () => { $('memoSaved').textContent = ''; saveMemo(); });
+  $('memoInput').addEventListener('blur', saveMemo.flush);
+
   // ---------- 날짜 상세 ----------
   let curKey = null, moneyType = 'out';
-
-  function openDetail(key) {
-    const wasOpen = !!curKey;
+  function showDay(key) {
     curKey = key;
-    renderDetail();
-    $('detail').classList.add('open');
-    $('detail').setAttribute('aria-hidden', 'false');
-    if (!wasOpen) history.pushState({ detail: true }, '');
-    $('detail').scrollTop = 0;
+    const [y, m] = key.split('-').map(Number);
+    viewY = y; viewM = m - 1;
+    renderDay();
+    $('p-day').classList.add('on');
+    $('p-day').scrollTop = 0;
+    leaveHooks.push(() => { saveDayNote.flush(); curKey = null; });
   }
-  function closeDetail() {
-    flushNote();
-    curKey = null;
-    $('detail').classList.remove('open');
-    $('detail').setAttribute('aria-hidden', 'true');
-    renderMonth();
-  }
-  $('backBtn').onclick = () => history.back();
-  window.addEventListener('popstate', () => { if (curKey) closeDetail(); });
-
   function shiftDay(n) {
-    flushNote();
     const [y, m, d] = curKey.split('-').map(Number);
     const nd = new Date(y, m - 1, d + n);
-    viewY = nd.getFullYear(); viewM = nd.getMonth();
-    openDetail(keyOf(nd.getFullYear(), nd.getMonth(), nd.getDate()));
+    go(`#/day/${keyOf(nd.getFullYear(), nd.getMonth(), nd.getDate())}`, true);
   }
   $('dPrev').onclick = () => shiftDay(-1);
   $('dNext').onclick = () => shiftDay(1);
 
-  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-  function renderDetail() {
+  function renderDay() {
     const [y, m, d] = curKey.split('-').map(Number);
-    const w = new Date(y, m - 1, d).getDay();
-    $('dTitle').textContent = `${m}월 ${d}일 (${DOW[w]})`;
+    $('dTitle').textContent = `${m}월 ${d}일 (${DOW[new Date(y, m - 1, d).getDay()]})`;
     const day = getDay(curKey);
-
     const done = day.todos.filter(x => x.done).length;
     $('todoCount').textContent = day.todos.length ? `${done}/${day.todos.length} 완료` : '';
-    $('todoList').innerHTML = day.todos.length ? day.todos.map(t => `
-      <li class="${t.done ? 'done' : ''}" data-id="${t.id}">
-        <input type="checkbox" ${t.done ? 'checked' : ''}>
-        <span class="txt">${esc(t.text)}</span>
-        <button class="del" aria-label="삭제">×</button>
-      </li>`).join('') : '';
-
-    const { i, o } = sums(day);
-    const parts = [];
+    $('todoList').innerHTML = day.todos.map(t => `
+      <li class="${t.done ? 'done' : ''}" data-id="${t.id}"><input type="checkbox" ${t.done ? 'checked' : ''}>
+      <span class="txt">${esc(t.text)}</span><button class="del" aria-label="삭제">×</button></li>`).join('');
+    const { i, o } = sums(day), parts = [];
     if (i) parts.push(`<span class="c-in">+${fmt(i)}</span>`);
     if (o) parts.push(`<span class="c-out">-${fmt(o)}</span>`);
     $('moneyDaySum').innerHTML = parts.join(' · ');
-    $('moneyList').innerHTML = day.money.length ? day.money.map(x => `
-      <li data-id="${x.id}">
-        <span class="txt">${esc(x.purpose || (x.type === 'in' ? '수입' : '지출'))}</span>
-        <span class="money ${x.type === 'in' ? 'c-in' : 'c-out'}">${x.type === 'in' ? '+' : '-'}${fmt(x.amount)}</span>
-        <button class="del" aria-label="삭제">×</button>
-      </li>`).join('') : '';
-
+    $('moneyList').innerHTML = day.money.map(x => `
+      <li data-id="${x.id}"><span class="txt">${esc(x.purpose || (x.type === 'in' ? '수입' : '지출'))}</span>
+      <span class="money ${x.type === 'in' ? 'c-in' : 'c-out'}">${x.type === 'in' ? '+' : '-'}${fmt(x.amount)}</span>
+      <button class="del" aria-label="삭제">×</button></li>`).join('');
     $('noteInput').value = day.note;
     $('savedMsg').textContent = '';
   }
-
-  // 체크리스트
   $('todoForm').onsubmit = e => {
     e.preventDefault();
-    const text = $('todoInput').value.trim();
-    if (!text) return;
-    const day = getDay(curKey);
-    day.todos.push({ id: uid(), text, done: false });
-    setDay(curKey, day);
-    $('todoInput').value = '';
-    renderDetail();
-    $('todoInput').focus();
+    const text = $('todoInput').value.trim(); if (!text) return;
+    const day = getDay(curKey); day.todos.push({ id: uid(), text, done: false }); setDay(curKey, day);
+    $('todoInput').value = ''; renderDay(); $('todoInput').focus();
   };
   $('todoList').addEventListener('click', e => {
     const li = e.target.closest('li'); if (!li) return;
-    const day = getDay(curKey);
-    const idx = day.todos.findIndex(t => t.id === li.dataset.id);
+    const day = getDay(curKey), idx = day.todos.findIndex(t => t.id === li.dataset.id);
     if (e.target.classList.contains('del')) day.todos.splice(idx, 1);
     else if (e.target.type === 'checkbox' || e.target.classList.contains('txt')) day.todos[idx].done = !day.todos[idx].done;
     else return;
-    setDay(curKey, day);
-    renderDetail();
+    setDay(curKey, day); renderDay();
   });
-
-  // 돈
   document.querySelectorAll('.type-toggle button').forEach(b => b.onclick = () => {
     moneyType = b.dataset.type;
     document.querySelectorAll('.type-toggle button').forEach(x => x.classList.toggle('on', x === b));
   });
   $('amountInput').addEventListener('input', e => {
-    const n = e.target.value.replace(/[^\d]/g, '');
-    e.target.value = n ? Number(n).toLocaleString('ko-KR') : '';
+    const n = e.target.value.replace(/[^\d]/g, ''); e.target.value = n ? Number(n).toLocaleString('ko-KR') : '';
   });
-  $('amountInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); $('purposeInput').focus(); }
-  });
+  $('amountInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('purposeInput').focus(); } });
   $('moneyForm').onsubmit = e => {
     e.preventDefault();
     const amount = Number($('amountInput').value.replace(/[^\d]/g, ''));
@@ -379,65 +505,190 @@
     const day = getDay(curKey);
     day.money.push({ id: uid(), type: moneyType, amount, purpose: $('purposeInput').value.trim() });
     setDay(curKey, day);
-    $('amountInput').value = ''; $('purposeInput').value = '';
-    renderDetail();
+    $('amountInput').value = ''; $('purposeInput').value = ''; renderDay();
   };
   $('moneyList').addEventListener('click', e => {
     if (!e.target.classList.contains('del')) return;
-    const li = e.target.closest('li');
-    const day = getDay(curKey);
-    const x = day.money.find(m => m.id === li.dataset.id);
+    const id = e.target.closest('li').dataset.id, day = getDay(curKey), x = day.money.find(m => m.id === id);
     if (!confirm(`${x.purpose || '이 항목'} ${fmt(x.amount)}원을 지울까요?`)) return;
-    day.money = day.money.filter(m => m.id !== li.dataset.id);
-    setDay(curKey, day);
-    renderDetail();
+    day.money = day.money.filter(m => m.id !== id); setDay(curKey, day); renderDay();
   });
+  const saveDayNote = debounce(() => {
+    if (!curKey) return;
+    const day = getDay(curKey); day.note = $('noteInput').value; setDay(curKey, day); $('savedMsg').textContent = '저장됨';
+  }, 500);
+  $('noteInput').addEventListener('input', () => { $('savedMsg').textContent = ''; saveDayNote(); });
+  $('noteInput').addEventListener('blur', saveDayNote.flush);
 
-  // 메모 (입력 멈추면 자동 저장)
-  let noteTimer = null;
-  function flushNote() {
-    if (!curKey || noteTimer === null) return;
-    clearTimeout(noteTimer); noteTimer = null;
-    const day = getDay(curKey);
-    day.note = $('noteInput').value;
-    setDay(curKey, day);
-    $('savedMsg').textContent = '저장됨';
+  // ---------- 공부 / 취업: 폴더 목록 ----------
+  let curSec = null, curFolder = null, curNote = null;
+  function renderFolders(sec) {
+    curSec = sec;
+    $('fTitle').textContent = SECTIONS[sec];
+    const list = db[sec];
+    $('folderGrid').innerHTML = list.length ? list.map(f => `
+      <button class="folder" data-id="${f.id}"><span class="fi">📁</span><span class="fn">${esc(f.name)}</span>
+      <span class="fc">글 ${f.notes.length} · 파일 ${f.files.length}</span></button>`).join('')
+      : `<div class="empty" style="grid-column:1/-1">아직 폴더가 없어요.<br>${sec === 'study' ? '과목별로' : '회사·서류별로'} 폴더를 만들어 보세요.</div>`;
   }
-  $('noteInput').addEventListener('input', () => {
-    $('savedMsg').textContent = '';
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(flushNote, 500);
+  $('newFolderBtn').onclick = () => {
+    const name = (prompt(curSec === 'study' ? '폴더 이름 (예: 영어, 정보처리기사)' : '폴더 이름 (예: 이력서, 자기소개서, ○○회사)') || '').trim();
+    if (!name) return;
+    db[curSec].push({ id: uid(), name, created: Date.now(), notes: [], files: [] });
+    save(); renderFolders(curSec);
+  };
+  $('folderGrid').addEventListener('click', e => {
+    const b = e.target.closest('.folder'); if (b) go(`#/${curSec}/f/${b.dataset.id}`);
   });
-  $('noteInput').addEventListener('blur', flushNote);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flushNote(); });
 
-  // ---------- 백업 ----------
-  $('exportBtn').onclick = () => {
+  // ---------- 폴더 안 ----------
+  function showFolder(sec, folder) {
+    curSec = sec; curFolder = folder;
+    $('folderName').textContent = folder.name;
+    const items = [
+      ...folder.notes.map(n => ({ kind: 'note', t: n.updated, n })),
+      ...folder.files.map(f => ({ kind: 'file', t: f.added, f })),
+    ].sort((a, b) => b.t - a.t);
+    $('itemList').innerHTML = items.length ? items.map(it => it.kind === 'note' ? `
+      <button class="item" data-note="${it.n.id}"><span class="ii">📝</span><span class="ib">
+        <div class="it">${esc(it.n.title || '제목 없음')}</div>
+        <div class="is">${dateStr(it.n.updated)} · ${esc((it.n.body || '').split('\n').find(l => l.trim()) || '')}</div></span></button>` : `
+      <div class="item" data-file="${it.f.id}" role="button"><span class="ii">${fileIcon(it.f.name, it.f.type)}</span><span class="ib">
+        <div class="it">${esc(it.f.name)}</div><div class="is">${dateStr(it.f.added)} · ${sizeStr(it.f.size)}</div></span>
+        <button class="del" aria-label="파일 삭제">×</button></div>`).join('')
+      : `<div class="empty">글을 쓰거나 파일(PDF 등)을 올려 보세요.</div>`;
+    $('p-folder').classList.add('on');
+  }
+  $('renameFolderBtn').onclick = () => {
+    const name = (prompt('새 폴더 이름', curFolder.name) || '').trim(); if (!name) return;
+    curFolder.name = name; save(); route();
+  };
+  $('deleteFolderBtn').onclick = async () => {
+    const n = curFolder.notes.length + curFolder.files.length;
+    if (!confirm(`'${curFolder.name}' 폴더를 지울까요?${n ? `\n안에 있는 글·파일 ${n}개도 함께 지워져요.` : ''}`)) return;
+    for (const f of curFolder.files) await fileDel(f.id).catch(() => {});
+    db[curSec] = db[curSec].filter(f => f !== curFolder); save();
+    go(`#/${curSec}`, true);
+  };
+  $('newNoteBtn').onclick = () => {
+    const note = { id: uid(), title: '', body: '', created: Date.now(), updated: Date.now() };
+    curFolder.notes.push(note); save();
+    go(`#/${curSec}/f/${curFolder.id}/n/${note.id}`);
+  };
+  $('uploadBtn').onclick = () => $('uploadInput').click();
+  $('uploadInput').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const file of files) {
+      if (file.size > 50 * 1048576 && !confirm(`${file.name}은(는) ${sizeStr(file.size)}로 커요. 그래도 올릴까요?`)) continue;
+      const id = uid();
+      try {
+        await filePut(id, file);
+        curFolder.files.push({ id, name: file.name, type: file.type, size: file.size, added: Date.now() });
+        save();
+      } catch { alert(`${file.name}을(를) 저장하지 못했어요. 저장 공간이 부족할 수 있어요.`); }
+    }
+    showFolder(curSec, curFolder);
+  };
+  $('itemList').addEventListener('click', async e => {
+    const noteEl = e.target.closest('[data-note]');
+    if (noteEl) return go(`#/${curSec}/f/${curFolder.id}/n/${noteEl.dataset.note}`);
+    const fileEl = e.target.closest('[data-file]'); if (!fileEl) return;
+    const meta = curFolder.files.find(f => f.id === fileEl.dataset.file);
+    if (e.target.classList.contains('del')) {
+      if (!confirm(`'${meta.name}' 파일을 지울까요?`)) return;
+      await fileDel(meta.id).catch(() => {});
+      curFolder.files = curFolder.files.filter(f => f !== meta); save(); showFolder(curSec, curFolder);
+      return;
+    }
+    openFile(meta);
+  });
+  async function openFile(meta) {
+    const blob = await fileGet(meta.id).catch(() => null);
+    if (!blob) return alert('파일을 찾지 못했어요.');
+    const url = URL.createObjectURL(new Blob([blob], { type: meta.type || 'application/octet-stream' }));
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (!touch && /pdf|image|text/.test(meta.type)) window.open(url, '_blank');
+    else { const a = document.createElement('a'); a.href = url; a.download = meta.name; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  // ---------- 글 쓰기 ----------
+  function showNote(sec, folder, note) {
+    curSec = sec; curFolder = folder; curNote = note;
+    $('noteFolderName').textContent = `${SECTIONS[sec]} › ${folder.name}`;
+    $('noteTitle').value = note.title;
+    $('noteBody').value = note.body;
+    $('noteMeta').textContent = `마지막 수정 ${dateStr(note.updated)}`;
+    $('p-note').classList.add('on');
+    $('p-note').scrollTop = 0;
+    autoGrow();
+    if (!note.title && !note.body) setTimeout(() => $('noteTitle').focus(), 50);
+    leaveHooks.push(() => {
+      saveNote.flush();
+      // 아무것도 안 쓴 글은 지움
+      if (!curNote.title.trim() && !curNote.body.trim()) { curFolder.notes = curFolder.notes.filter(n => n !== curNote); save(); }
+      curNote = null;
+    });
+  }
+  const saveNote = debounce(() => {
+    if (!curNote) return;
+    curNote.title = $('noteTitle').value; curNote.body = $('noteBody').value; curNote.updated = Date.now();
+    save(); $('noteMeta').textContent = '저장됨';
+  }, 500);
+  function autoGrow() { const t = $('noteBody'); t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight, window.innerHeight * 0.6) + 'px'; }
+  $('noteTitle').addEventListener('input', saveNote);
+  $('noteBody').addEventListener('input', () => { saveNote(); autoGrow(); });
+  $('noteTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('noteBody').focus(); } });
+  $('deleteNoteBtn').onclick = () => {
+    if ((curNote.title || curNote.body) && !confirm('이 글을 지울까요?')) return;
+    curNote.title = ''; curNote.body = ''; saveNote.flush();
+    $('noteTitle').value = ''; $('noteBody').value = '';
+    document.querySelector('#p-note .back').click();
+  };
+
+  // 앱을 내리거나 닫을 때 쓰던 내용 저장
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { saveMemo.flush(); saveDayNote.flush(); saveNote.flush(); }
+    else if ($('v-cal').classList.contains('on') && !curKey) renderMonth();
+  });
+
+  // ---------- 백업 (글 + 파일을 JSON 하나로) ----------
+  const toDataURL = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  $('exportBtn').onclick = async () => {
+    saveMemo.flush();
+    const files = [];
+    for (const sec of Object.keys(SECTIONS)) for (const folder of db[sec]) for (const f of folder.files) {
+      const blob = await fileGet(f.id).catch(() => null);
+      if (blob) files.push({ id: f.id, data: await toDataURL(blob) });
+    }
     const t = new Date();
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const out = new Blob([JSON.stringify({ app: 'schedule_web', version: 2, exported: t.toISOString(), data: db, files })], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = URL.createObjectURL(out);
     a.download = `내달력_백업_${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}.json`;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
   $('importBtn').onclick = () => $('importFile').click();
   $('importFile').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    let raw;
+    try { raw = JSON.parse(await f.text()); } catch { return alert('백업 파일을 읽지 못했어요.'); }
+    const isV2 = raw && raw.version === 2 && raw.data;
+    const data = isV2 ? raw.data : raw;   // 예전 백업(달력만 있던 것)도 받음
+    if (!data || typeof data.days !== 'object') return alert('이 앱의 백업 파일이 아니에요.');
+    if (!confirm('이 기기의 지금 기록을 백업 파일 내용으로 바꿀까요?\n(이 기기의 지금 기록은 사라져요)')) return;
     try {
-      const data = JSON.parse(await f.text());
-      if (!data || typeof data.days !== 'object') throw new Error();
-      if (!confirm('지금 기록을 백업 파일 내용으로 바꿀까요? (지금 기록은 사라져요)')) return;
-      db = data; save(); renderMonth();
-      alert('불러왔어요.');
-    } catch { alert('백업 파일을 읽지 못했어요.'); }
-    e.target.value = '';
+      await fileClear();
+      for (const x of (isV2 ? raw.files : [])) await filePut(x.id, await (await fetch(x.data)).blob());
+    } catch { alert('파일 일부를 불러오지 못했어요. 저장 공간이 부족할 수 있어요.'); }
+    db = normalize(data); save();
+    $('memoInput').value = db.memo;
+    go('#/cal', true); route();
+    alert('불러왔어요.');
   };
 
-  renderMonth();
-  // 자정이 지나거나 앱으로 돌아오면 '오늘' 표시 갱신
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !curKey) renderMonth(); });
-
+  route();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
