@@ -8,6 +8,8 @@ create table if not exists public.app_data (
   updated_at timestamptz not null default now()
 );
 alter table public.app_data enable row level security;
+-- 로그인한 사용자가 이 표를 쓸 수 있게 권한 부여 (실제로 어떤 줄을 볼지는 아래 정책이 막음)
+grant select, insert, update, delete on public.app_data to authenticated;
 
 drop policy if exists "본인 데이터만" on public.app_data;
 create policy "본인 데이터만" on public.app_data

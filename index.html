@@ -780,7 +780,8 @@
       syncErr = ''; lastSync = Date.now();
     } catch (e) {
       console.warn('sync', e);
-      syncErr = navigator.onLine ? '동기화 실패 · 잠시 후 다시 시도해요' : '';
+      const detail = e && (e.message || e.error || e.code || e.statusCode) ? ` (${[e.code || e.statusCode, e.message || e.error].filter(Boolean).join(' ')})` : '';
+      syncErr = navigator.onLine ? '동기화 실패' + detail : '';
       scheduleSync(30000);
     } finally {
       syncing = false;
