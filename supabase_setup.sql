@@ -1,0 +1,35 @@
+-- 내 달력 앱용 Supabase 설정. SQL Editor에 통째로 붙여넣고 Run 한 번.
+-- 여러 번 실행해도 괜찮음.
+
+-- 1) 글 데이터: 사용자마다 한 줄 (달력·메모·폴더·글 전체를 JSON으로)
+create table if not exists public.app_data (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_data enable row level security;
+
+drop policy if exists "본인 데이터만" on public.app_data;
+create policy "본인 데이터만" on public.app_data
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+-- 2) 파일 저장소: 비공개 버킷, 파일 하나 최대 50MB
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('files', 'files', false, 52428800)
+on conflict (id) do update set public = false, file_size_limit = 52428800;
+
+-- 본인 폴더(사용자 id로 시작하는 경로)의 파일만 읽기·올리기·지우기
+drop policy if exists "본인 파일 읽기" on storage.objects;
+drop policy if exists "본인 파일 올리기" on storage.objects;
+drop policy if exists "본인 파일 수정" on storage.objects;
+drop policy if exists "본인 파일 삭제" on storage.objects;
+create policy "본인 파일 읽기" on storage.objects for select to authenticated
+  using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "본인 파일 올리기" on storage.objects for insert to authenticated
+  with check (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "본인 파일 수정" on storage.objects for update to authenticated
+  using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "본인 파일 삭제" on storage.objects for delete to authenticated
+  using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);

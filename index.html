@@ -130,6 +130,17 @@
   .note-body:focus { background: transparent; }
   .note-meta { font-size: 12px; color: var(--sub); padding: 0 16px 8px; }
 
+  .syncbar { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 12px; color: var(--sub); margin-top: 18px; }
+  .syncbar button { font-size: 12px; color: var(--sub); text-decoration: underline; }
+  .syncbar .err { color: var(--out); }
+  #p-login { background: var(--bg); }
+  .login-box { max-width: 360px; margin: 18vh auto 0; padding: 0 20px; }
+  .login-box h1 { font-size: 26px; margin: 0 0 6px; }
+  .login-box p { color: var(--sub); font-size: 14px; margin: 0 0 22px; line-height: 1.5; }
+  .login-box input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; font-size: 16px; margin-bottom: 8px; background: #fff; outline: none; }
+  .login-box input:focus { border-color: var(--accent); }
+  .login-box .add { width: 100%; padding: 14px; font-size: 16px; margin-top: 6px; }
+  .login-box .msg { color: var(--out); font-size: 13px; min-height: 20px; margin-top: 10px; }
   .site-url { text-align: center; font-size: 11px; color: #a3a8b0; margin-top: 18px; user-select: all; word-break: break-all; }
   @media (min-width: 900px) { .folders { grid-template-columns: repeat(3, 1fr); } }
 </style>
@@ -180,6 +191,7 @@
     <div class="folders" id="folderGrid"></div>
   </section>
 
+  <div class="syncbar"><span id="syncStatus"></span><button id="logoutBtn" hidden>로그아웃</button></div>
   <div class="site-url">https://pcpcsm2.github.io/schedule_web/</div>
 </div>
 
@@ -247,6 +259,18 @@
   </div>
 </section>
 
+<!-- 로그인 -->
+<section class="panel" id="p-login" style="z-index:20">
+  <form class="login-box" id="loginForm">
+    <h1>내 달력</h1>
+    <p>로그인하면 폰과 PC에서 같은 기록을 볼 수 있어요.</p>
+    <input id="loginEmail" type="email" placeholder="이메일" autocomplete="username" required>
+    <input id="loginPw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
+    <button class="add" type="submit" id="loginBtn">로그인</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</section>
+
 <!-- 글 -->
 <section class="panel" id="p-note">
   <div class="inner">
@@ -261,32 +285,76 @@
   </div>
 </section>
 
+<script src="supabase.js"></script>
 <script>
 (() => {
+  const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
 
-  // ---------- 글자 데이터 (localStorage) ----------
+  // ---------- 글자 데이터 (이 기기 저장 + 서버 동기화) ----------
+  // 각 기록에 수정 시각(u)을 남겨, 폰·PC 기록을 합칠 때 더 최근 것을 고름.
+  // 지운 기록은 del[id] = 지운 시각 으로 남겨 다른 기기에서도 지워지게 함.
   let db = load();
+  let version = 0;
   function normalize(d) {
-    d = d && typeof d === 'object' ? d : {};
-    d.days = d.days || {};
+    d = d && typeof d === 'object' ? JSON.parse(JSON.stringify(d)) : {};
+    d.days = d.days && typeof d.days === 'object' ? d.days : {};
     d.memo = d.memo || '';
-    d.study = Array.isArray(d.study) ? d.study : [];
-    d.job = Array.isArray(d.job) ? d.job : [];
+    d.memoU = d.memoU || 0;
+    d.del = d.del && typeof d.del === 'object' ? d.del : {};
+    for (const s of Object.keys(SECTIONS)) {
+      d[s] = Array.isArray(d[s]) ? d[s] : [];
+      d[s].forEach(f => { f.notes = f.notes || []; f.files = f.files || []; f.u = f.u || f.created || 0; });
+    }
     return d;
   }
   function load() {
     try { return normalize(JSON.parse(localStorage.getItem(KEY))); } catch { return normalize(null); }
   }
-  function save() {
+  function writeLocal() {
     try { localStorage.setItem(KEY, JSON.stringify(db)); }
     catch { alert('저장 공간이 부족해서 저장하지 못했어요.'); }
   }
+  function save() { version++; writeLocal(); scheduleSync(1500); }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
-  // ---------- 파일 데이터 (IndexedDB) ----------
+  function merge(a, b) {
+    a = normalize(a); b = normalize(b);
+    const out = normalize(null);
+    for (const [id, t] of [...Object.entries(b.del), ...Object.entries(a.del)]) out.del[id] = Math.max(out.del[id] || 0, t);
+    for (const k of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) {
+      const x = a.days[k], y = b.days[k];
+      out.days[k] = !y ? x : !x ? y : (x.u || 0) > (y.u || 0) ? x : (y.u || 0) > (x.u || 0) ? y : JSON.stringify(x).length >= JSON.stringify(y).length ? x : y;
+    }
+    const memoA = a.memoU > b.memoU || (a.memoU === b.memoU && (a.memo || !b.memo));
+    out.memo = memoA ? a.memo : b.memo; out.memoU = Math.max(a.memoU, b.memoU);
+    const alive = (id, t) => !(out.del[id] && out.del[id] >= (t || 0));
+    const byId = (xs, ys, tf, combine) => {
+      const m = new Map();
+      for (const x of [...ys, ...xs]) {
+        const prev = m.get(x.id);
+        if (!prev) m.set(x.id, x);
+        else { const win = (x[tf] || 0) >= (prev[tf] || 0) ? x : prev; m.set(x.id, combine ? combine(win, win === x ? prev : x) : win); }
+      }
+      return [...m.values()];
+    };
+    for (const s of Object.keys(SECTIONS)) {
+      out[s] = byId(a[s], b[s], 'u', (win, other) => ({
+        ...win,
+        notes: byId(win.notes, other.notes, 'updated'),
+        files: byId(win.files, other.files, 'added', (w, o) => ({ ...w, remote: w.remote || o.remote })),
+      }))
+        .filter(f => alive(f.id, f.u))
+        .map(f => ({ ...f, notes: f.notes.filter(n => alive(n.id, n.updated)), files: f.files.filter(x => alive(x.id, x.added)) }))
+        .sort((x, y) => (x.created || 0) - (y.created || 0));
+    }
+    return out;
+  }
+
+  // ---------- 파일 데이터 (IndexedDB: 이 기기에 저장해 둔 파일) ----------
   let idbP = null;
   function idb() {
     return idbP ||= new Promise((res, rej) => {
@@ -308,7 +376,14 @@
   const filePut = (id, blob) => fileOp('readwrite', s => s.put(blob, id));
   const fileGet = id => fileOp('readonly', s => s.get(id));
   const fileDel = id => fileOp('readwrite', s => s.delete(id));
+  const fileKeys = () => fileOp('readonly', s => s.getAllKeys());
   const fileClear = () => fileOp('readwrite', s => s.clear());
+  const allFiles = () => Object.keys(SECTIONS).flatMap(s => db[s].flatMap(f => f.files));
+
+  // 서버에서 지울 파일 목록 (오프라인일 때 모아뒀다가 연결되면 지움)
+  const DELQ = 'myCalendar.fileDeletes';
+  const delQueue = () => { try { return JSON.parse(localStorage.getItem(DELQ)) || []; } catch { return []; } };
+  function queueFileDelete(id) { localStorage.setItem(DELQ, JSON.stringify([...delQueue(), id])); fileDel(id).catch(() => {}); }
 
   // ---------- 유틸 ----------
   const pad = n => String(n).padStart(2, '0');
@@ -318,6 +393,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DOW = ['일', '월', '화', '수', '목', '금', '토'];
   const dateStr = ts => { const d = new Date(ts); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`; };
+  const timeStr = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const sizeStr = b => b < 1024 ? b + 'B' : b < 1048576 ? (b / 1024).toFixed(0) + 'KB' : (b / 1048576).toFixed(1) + 'MB';
   function fileIcon(name, type) {
     if (/pdf/i.test(type) || /\.pdf$/i.test(name)) return '📕';
@@ -331,7 +407,6 @@
     f.flush = () => { if (t !== null) { clearTimeout(t); t = null; fn(); } }; return f; }
 
   // ---------- 화면 이동 (주소 #으로 관리 → 폰 뒤로가기 지원) ----------
-  // #/cal, #/day/2026-12-06, #/study, #/study/f/<폴더>, #/study/f/<폴더>/n/<글>
   const go = (h, replace) => replace ? location.replace(h) : (location.hash = h);
   const leaveHooks = [];
   function route() {
@@ -342,7 +417,7 @@
     document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('v-cal').classList.toggle('on', tab === 'cal');
     $('v-folders').classList.toggle('on', tab !== 'cal');
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+    document.querySelectorAll('.panel:not(#p-login)').forEach(p => p.classList.remove('on'));
 
     if (tab === 'cal') {
       if (parts[0] === 'day' && /^\d{4}-\d\d-\d\d$/.test(parts[1])) showDay(parts[1]);
@@ -360,20 +435,16 @@
   window.addEventListener('hashchange', route);
   document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => go(`#/${b.dataset.tab}`, true));
   document.querySelectorAll('.panel .back').forEach(b => b.onclick = () => {
-    // 앱을 이 화면에서 바로 연 경우에도 한 단계 위로 가게 함
     const parts = location.hash.replace(/^#\/?/, '').split('/');
     const up = parts[0] === 'day' ? '#/cal' : parts.length > 3 ? `#/${parts.slice(0, 3).join('/')}` : `#/${parts[0]}`;
     if (history.state && history.state.inApp) history.back(); else go(up, true);
   });
-  // 앱 안에서 이동한 기록인지 표시 (뒤로가기 판단용)
   window.addEventListener('hashchange', () => { if (!history.state) history.replaceState({ inApp: true }, ''); });
 
   // ---------- 달력 ----------
-  function getDay(key) { return db.days[key] || { todos: [], money: [], note: '' }; }
-  function setDay(key, d) {
-    if (!d.todos.length && !d.money.length && !d.note.trim()) delete db.days[key]; else db.days[key] = d;
-    save();
-  }
+  const emptyDay = () => ({ todos: [], money: [], note: '' });
+  function getDay(key) { const d = db.days[key]; return d ? { ...emptyDay(), ...d } : emptyDay(); }
+  function setDay(key, d) { d.u = Date.now(); db.days[key] = d; save(); }
   function sums(d) { let i = 0, o = 0; d.money.forEach(x => x.type === 'in' ? i += x.amount : o += x.amount); return { i, o }; }
 
   const t0 = new Date();
@@ -433,7 +504,10 @@
   });
 
   // 메인 메모장
-  const saveMemo = debounce(() => { db.memo = $('memoInput').value; save(); $('memoSaved').textContent = '저장됨'; }, 500);
+  const saveMemo = debounce(() => {
+    if (db.memo === $('memoInput').value) return;
+    db.memo = $('memoInput').value; db.memoU = Date.now(); save(); $('memoSaved').textContent = '저장됨';
+  }, 500);
   $('memoInput').addEventListener('input', () => { $('memoSaved').textContent = ''; saveMemo(); });
   $('memoInput').addEventListener('blur', saveMemo.flush);
 
@@ -473,7 +547,7 @@
       <li data-id="${x.id}"><span class="txt">${esc(x.purpose || (x.type === 'in' ? '수입' : '지출'))}</span>
       <span class="money ${x.type === 'in' ? 'c-in' : 'c-out'}">${x.type === 'in' ? '+' : '-'}${fmt(x.amount)}</span>
       <button class="del" aria-label="삭제">×</button></li>`).join('');
-    $('noteInput').value = day.note;
+    if (document.activeElement !== $('noteInput')) $('noteInput').value = day.note;
     $('savedMsg').textContent = '';
   }
   $('todoForm').onsubmit = e => {
@@ -515,7 +589,9 @@
   });
   const saveDayNote = debounce(() => {
     if (!curKey) return;
-    const day = getDay(curKey); day.note = $('noteInput').value; setDay(curKey, day); $('savedMsg').textContent = '저장됨';
+    const day = getDay(curKey);
+    if (day.note === $('noteInput').value) return;
+    day.note = $('noteInput').value; setDay(curKey, day); $('savedMsg').textContent = '저장됨';
   }, 500);
   $('noteInput').addEventListener('input', () => { $('savedMsg').textContent = ''; saveDayNote(); });
   $('noteInput').addEventListener('blur', saveDayNote.flush);
@@ -534,7 +610,8 @@
   $('newFolderBtn').onclick = () => {
     const name = (prompt(curSec === 'study' ? '폴더 이름 (예: 영어, 정보처리기사)' : '폴더 이름 (예: 이력서, 자기소개서, ○○회사)') || '').trim();
     if (!name) return;
-    db[curSec].push({ id: uid(), name, created: Date.now(), notes: [], files: [] });
+    const now = Date.now();
+    db[curSec].push({ id: uid(), name, created: now, u: now, notes: [], files: [] });
     save(); renderFolders(curSec);
   };
   $('folderGrid').addEventListener('click', e => {
@@ -554,36 +631,39 @@
         <div class="it">${esc(it.n.title || '제목 없음')}</div>
         <div class="is">${dateStr(it.n.updated)} · ${esc((it.n.body || '').split('\n').find(l => l.trim()) || '')}</div></span></button>` : `
       <div class="item" data-file="${it.f.id}" role="button"><span class="ii">${fileIcon(it.f.name, it.f.type)}</span><span class="ib">
-        <div class="it">${esc(it.f.name)}</div><div class="is">${dateStr(it.f.added)} · ${sizeStr(it.f.size)}</div></span>
+        <div class="it">${esc(it.f.name)}</div><div class="is">${dateStr(it.f.added)} · ${sizeStr(it.f.size)}${it.f.remote ? '' : ' · 올리는 중'}</div></span>
         <button class="del" aria-label="파일 삭제">×</button></div>`).join('')
       : `<div class="empty">글을 쓰거나 파일(PDF 등)을 올려 보세요.</div>`;
     $('p-folder').classList.add('on');
   }
   $('renameFolderBtn').onclick = () => {
     const name = (prompt('새 폴더 이름', curFolder.name) || '').trim(); if (!name) return;
-    curFolder.name = name; save(); route();
+    curFolder.name = name; curFolder.u = Date.now(); save(); route();
   };
-  $('deleteFolderBtn').onclick = async () => {
+  $('deleteFolderBtn').onclick = () => {
     const n = curFolder.notes.length + curFolder.files.length;
     if (!confirm(`'${curFolder.name}' 폴더를 지울까요?${n ? `\n안에 있는 글·파일 ${n}개도 함께 지워져요.` : ''}`)) return;
-    for (const f of curFolder.files) await fileDel(f.id).catch(() => {});
+    const now = Date.now();
+    db.del[curFolder.id] = now;
+    curFolder.notes.forEach(x => db.del[x.id] = now);
+    curFolder.files.forEach(x => { db.del[x.id] = now; queueFileDelete(x.id); });
     db[curSec] = db[curSec].filter(f => f !== curFolder); save();
     go(`#/${curSec}`, true);
   };
   $('newNoteBtn').onclick = () => {
     const note = { id: uid(), title: '', body: '', created: Date.now(), updated: Date.now() };
-    curFolder.notes.push(note); save();
+    curFolder.notes.push(note); writeLocal();
     go(`#/${curSec}/f/${curFolder.id}/n/${note.id}`);
   };
   $('uploadBtn').onclick = () => $('uploadInput').click();
   $('uploadInput').onchange = async e => {
     const files = [...e.target.files]; e.target.value = '';
     for (const file of files) {
-      if (file.size > 50 * 1048576 && !confirm(`${file.name}은(는) ${sizeStr(file.size)}로 커요. 그래도 올릴까요?`)) continue;
+      if (file.size > 50 * 1048576) { alert(`${file.name}은(는) ${sizeStr(file.size)}예요. 50MB가 넘는 파일은 올릴 수 없어요.`); continue; }
       const id = uid();
       try {
         await filePut(id, file);
-        curFolder.files.push({ id, name: file.name, type: file.type, size: file.size, added: Date.now() });
+        curFolder.files.push({ id, name: file.name, type: file.type, size: file.size, added: Date.now(), remote: false });
         save();
       } catch { alert(`${file.name}을(를) 저장하지 못했어요. 저장 공간이 부족할 수 있어요.`); }
     }
@@ -596,15 +676,23 @@
     const meta = curFolder.files.find(f => f.id === fileEl.dataset.file);
     if (e.target.classList.contains('del')) {
       if (!confirm(`'${meta.name}' 파일을 지울까요?`)) return;
-      await fileDel(meta.id).catch(() => {});
+      db.del[meta.id] = Date.now(); queueFileDelete(meta.id);
       curFolder.files = curFolder.files.filter(f => f !== meta); save(); showFolder(curSec, curFolder);
       return;
     }
     openFile(meta);
   });
+  async function getBlob(meta) {
+    let blob = await fileGet(meta.id).catch(() => null);
+    if (!blob && meta.remote && user) {
+      const { data, error } = await sb.storage.from('files').download(`${user.id}/${meta.id}`);
+      if (!error && data) { blob = data; filePut(meta.id, data).catch(() => {}); }
+    }
+    return blob;
+  }
   async function openFile(meta) {
-    const blob = await fileGet(meta.id).catch(() => null);
-    if (!blob) return alert('파일을 찾지 못했어요.');
+    const blob = await getBlob(meta);
+    if (!blob) return alert(navigator.onLine ? '파일을 찾지 못했어요.' : '인터넷에 연결되면 열 수 있어요.');
     const url = URL.createObjectURL(new Blob([blob], { type: meta.type || 'application/octet-stream' }));
     const touch = matchMedia('(pointer: coarse)').matches;
     if (!touch && /pdf|image|text/.test(meta.type)) window.open(url, '_blank');
@@ -625,13 +713,15 @@
     if (!note.title && !note.body) setTimeout(() => $('noteTitle').focus(), 50);
     leaveHooks.push(() => {
       saveNote.flush();
-      // 아무것도 안 쓴 글은 지움
-      if (!curNote.title.trim() && !curNote.body.trim()) { curFolder.notes = curFolder.notes.filter(n => n !== curNote); save(); }
+      if (!curNote.title.trim() && !curNote.body.trim()) {  // 아무것도 안 쓴 글은 지움
+        curFolder.notes = curFolder.notes.filter(n => n !== curNote); db.del[curNote.id] = Date.now(); save();
+      }
       curNote = null;
     });
   }
   const saveNote = debounce(() => {
     if (!curNote) return;
+    if (curNote.title === $('noteTitle').value && curNote.body === $('noteBody').value) return;
     curNote.title = $('noteTitle').value; curNote.body = $('noteBody').value; curNote.updated = Date.now();
     save(); $('noteMeta').textContent = '저장됨';
   }, 500);
@@ -641,24 +731,137 @@
   $('noteTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('noteBody').focus(); } });
   $('deleteNoteBtn').onclick = () => {
     if ((curNote.title || curNote.body) && !confirm('이 글을 지울까요?')) return;
-    curNote.title = ''; curNote.body = ''; saveNote.flush();
-    $('noteTitle').value = ''; $('noteBody').value = '';
+    $('noteTitle').value = ''; $('noteBody').value = ''; saveNote.flush();
     document.querySelector('#p-note .back').click();
   };
 
-  // 앱을 내리거나 닫을 때 쓰던 내용 저장
+  // ---------- 서버 동기화 ----------
+  const sb = window.__SB_MOCK__ || supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let user = null, syncing = false, syncAgain = false, syncTimer = null, lastSync = 0, syncErr = '';
+  const isEditing = () => { const a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && a.type !== 'checkbox' && a.type !== 'file'; };
+  function scheduleSync(ms) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
+  function showStatus(s) {
+    $('syncStatus').innerHTML = s;
+    $('logoutBtn').hidden = !user;
+  }
+  function statusIdle() {
+    if (!user) return showStatus('');
+    const pending = allFiles().filter(f => !f.remote).length;
+    if (syncErr) showStatus(`<span class="err">⚠ ${esc(syncErr)}</span>`);
+    else if (!navigator.onLine) showStatus('📴 오프라인 · 연결되면 올라가요');
+    else showStatus(`☁️ 동기화됨${lastSync ? ' · ' + timeStr(lastSync) : ''}${pending ? ` · 파일 ${pending}개 올리는 중` : ''}`);
+  }
+
+  async function sync() {
+    if (!user) return;
+    if (!navigator.onLine) return statusIdle();
+    if (syncing) { syncAgain = true; return; }
+    // 글을 쓰는 중에는 화면을 바꾸지 않도록 기다렸다가 함 (앱을 내릴 때는 바로 함)
+    if (isEditing() && !document.hidden) return scheduleSync(3000);
+    syncing = true; syncAgain = false;
+    showStatus('🔄 동기화 중…');
+    try {
+      const startVersion = version;
+      const { data: row, error } = await sb.from('app_data').select('data').eq('user_id', user.id).maybeSingle();
+      if (error) throw error;
+      const merged = row ? merge(db, row.data) : merge(db, {});
+      if (version !== startVersion) { syncAgain = true; return; }   // 그 사이 고친 게 있으면 다시
+      const changedLocal = JSON.stringify(merged) !== JSON.stringify(db);
+      if (!row || JSON.stringify(merged) !== JSON.stringify(normalize(row.data))) {
+        const { error: e2 } = await sb.from('app_data').upsert({ user_id: user.id, data: merged, updated_at: new Date().toISOString() });
+        if (e2) throw e2;
+      }
+      if (version !== startVersion) { syncAgain = true; return; }
+      if (changedLocal) {
+        db = merged; writeLocal();
+        if (!isEditing()) route();
+      }
+      await syncFiles();
+      syncErr = ''; lastSync = Date.now();
+    } catch (e) {
+      console.warn('sync', e);
+      syncErr = navigator.onLine ? '동기화 실패 · 잠시 후 다시 시도해요' : '';
+      scheduleSync(30000);
+    } finally {
+      syncing = false;
+      statusIdle();
+      if (syncAgain) scheduleSync(500);
+    }
+  }
+
+  async function syncFiles() {
+    // 1) 지운 파일을 서버에서도 지움
+    const q = delQueue();
+    if (q.length) {
+      const { error } = await sb.storage.from('files').remove(q.map(id => `${user.id}/${id}`));
+      if (!error) localStorage.setItem(DELQ, JSON.stringify(delQueue().filter(id => !q.includes(id))));
+    }
+    // 2) 아직 안 올린 파일 올리기
+    let uploaded = false;
+    for (const meta of allFiles().filter(f => !f.remote)) {
+      const blob = await fileGet(meta.id).catch(() => null);
+      if (!blob) continue;
+      statusIdle();
+      const { error } = await sb.storage.from('files').upload(`${user.id}/${meta.id}`, blob, { upsert: true, contentType: meta.type || 'application/octet-stream' });
+      if (error) throw error;
+      meta.remote = true; uploaded = true;
+    }
+    if (uploaded) { save(); if (curFolder && $('p-folder').classList.contains('on')) showFolder(curSec, curFolder); }
+    // 3) 다른 기기에서 지운 파일은 이 기기에서도 지움
+    const keep = new Set(allFiles().map(f => f.id));
+    for (const k of await fileKeys().catch(() => [])) if (!keep.has(k)) fileDel(k).catch(() => {});
+  }
+
+  window.addEventListener('online', () => scheduleSync(300));
+  window.addEventListener('offline', statusIdle);
+  document.addEventListener('focusout', () => scheduleSync(1500));
+  setInterval(() => { if (!document.hidden) scheduleSync(0); }, 60000);
+
+  // 앱을 내리거나 닫을 때 쓰던 내용 저장 + 올리기 / 다시 열면 받아오기
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { saveMemo.flush(); saveDayNote.flush(); saveNote.flush(); }
-    else if ($('v-cal').classList.contains('on') && !curKey) renderMonth();
+    if (document.hidden) { saveMemo.flush(); saveDayNote.flush(); saveNote.flush(); sync(); }
+    else { if ($('v-cal').classList.contains('on') && !curKey) renderMonth(); scheduleSync(0); }
   });
+
+  // ---------- 로그인 ----------
+  function setUser(u) {
+    user = u;
+    $('p-login').classList.toggle('on', !u);
+    statusIdle();
+    if (u) scheduleSync(0);
+  }
+  $('loginForm').onsubmit = async e => {
+    e.preventDefault();
+    $('loginMsg').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = '로그인 중…';
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginPw').value });
+    $('loginBtn').disabled = false; $('loginBtn').textContent = '로그인';
+    if (error) {
+      $('loginMsg').textContent = !navigator.onLine ? '인터넷 연결을 확인해 주세요.'
+        : /invalid/i.test(error.message) ? '이메일 또는 비밀번호가 맞지 않아요.' : '로그인하지 못했어요: ' + error.message;
+      return;
+    }
+    $('loginPw').value = '';
+    setUser(data.user);
+  };
+  $('logoutBtn').onclick = async () => {
+    if (!navigator.onLine) return alert('인터넷에 연결된 상태에서 로그아웃해 주세요. (아직 안 올라간 기록이 있을 수 있어요)');
+    if (!confirm('로그아웃할까요?\n이 기기에 저장된 기록은 지워지고, 서버에는 그대로 남아 있어요.')) return;
+    saveMemo.flush(); saveDayNote.flush(); saveNote.flush();
+    await sync();
+    if (syncErr || allFiles().some(f => !f.remote)) { if (!confirm('아직 안 올라간 기록이 있어요. 그래도 로그아웃할까요?')) return; }
+    await sb.auth.signOut();
+    localStorage.removeItem(KEY); localStorage.removeItem(DELQ); await fileClear().catch(() => {});
+    db = normalize(null); version++;
+    setUser(null); go('#/cal', true); route();
+  };
 
   // ---------- 백업 (글 + 파일을 JSON 하나로) ----------
   const toDataURL = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
   $('exportBtn').onclick = async () => {
     saveMemo.flush();
     const files = [];
-    for (const sec of Object.keys(SECTIONS)) for (const folder of db[sec]) for (const f of folder.files) {
-      const blob = await fileGet(f.id).catch(() => null);
+    for (const f of allFiles()) {
+      const blob = await getBlob(f);
       if (blob) files.push({ id: f.id, data: await toDataURL(blob) });
     }
     const t = new Date();
@@ -677,18 +880,29 @@
     const isV2 = raw && raw.version === 2 && raw.data;
     const data = isV2 ? raw.data : raw;   // 예전 백업(달력만 있던 것)도 받음
     if (!data || typeof data.days !== 'object') return alert('이 앱의 백업 파일이 아니에요.');
-    if (!confirm('이 기기의 지금 기록을 백업 파일 내용으로 바꿀까요?\n(이 기기의 지금 기록은 사라져요)')) return;
+    if (!confirm('백업 파일의 기록을 지금 기록에 합칠까요?\n(같은 기록은 더 최근에 고친 쪽이 남아요)')) return;
+    const incoming = normalize(data);
     try {
-      await fileClear();
       for (const x of (isV2 ? raw.files : [])) await filePut(x.id, await (await fetch(x.data)).blob());
     } catch { alert('파일 일부를 불러오지 못했어요. 저장 공간이 부족할 수 있어요.'); }
-    db = normalize(data); save();
+    db = merge(db, incoming);
+    save();
     $('memoInput').value = db.memo;
     go('#/cal', true); route();
     alert('불러왔어요.');
   };
 
   route();
+  showStatus('');
+  // 로그인 상태 확인. 오프라인이라 확인이 안 되면 이 기기에 남은 로그인 정보로 계속 씀
+  function storedUser() {
+    try { const k = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k)); return k ? JSON.parse(localStorage.getItem(k)).user : null; }
+    catch { return null; }
+  }
+  sb.auth.getSession()
+    .then(({ data }) => setUser(data && data.session ? data.session.user : (!navigator.onLine && storedUser()) || null))
+    .catch(() => setUser(storedUser()));
+  sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_OUT') setUser(null); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
