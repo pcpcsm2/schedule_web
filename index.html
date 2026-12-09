@@ -224,6 +224,18 @@
   .md-tools.memo-tools { position: static; background: transparent; padding: 0 0 8px; margin: 0 -2px; }
   .memo-mode { font-size: 13px; font-weight: 700; color: var(--text); padding: 2px 4px; }
   .memo-view { padding: 0 2px; min-height: 60px; font-size: 15px; cursor: text; }
+  #p-viewer { background: #e9ebef; }
+  .vw-head { background: #e9ebef !important; }
+  .vw-head h2 { display: flex; flex-direction: column; font-size: 15px !important; min-width: 0; }
+  .vw-head h2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vw-head h2 small { font-size: 12px; font-weight: 500; color: var(--sub); }
+  #vwZoom { display: inline-flex; }
+  #vwZoom[hidden] { display: none; }
+  #vwBody { padding: 4px 8px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px; overflow-x: auto; }
+  .vw-page { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); flex-shrink: 0; align-self: flex-start; margin: 0 auto; }
+  .vw-page canvas { display: block; }
+  .vw-pno { position: absolute; right: 6px; bottom: 6px; font-size: 11px; color: #fff; background: rgba(0,0,0,.45); border-radius: 8px; padding: 1px 6px; }
+  .vw-img { max-width: 100%; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.15); background: #fff; }
   .md-tools::-webkit-scrollbar { display: none; }
   .md-tools button { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; min-width: 40px; height: 36px; padding: 0 10px; border-radius: 9px; background: #fff; border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
   .md-tools button:active { background: var(--line); }
@@ -484,6 +496,20 @@
   </form>
 </section>
 
+<!-- 파일 보기 -->
+<section class="panel" id="p-viewer">
+  <div class="p-head vw-head">
+    <button class="back" aria-label="뒤로"><i data-i="back"></i></button>
+    <h2><span id="vwName"></span><small id="vwInfo"></small></h2>
+    <span id="vwZoom">
+      <button id="vwZoomOut" aria-label="작게"><i data-i="minus"></i></button>
+      <button id="vwZoomIn" aria-label="크게"><i data-i="plus"></i></button>
+    </span>
+    <button class="txtbtn" id="vwDownload">저장</button>
+  </div>
+  <div id="vwBody"></div>
+</section>
+
 <!-- 글 -->
 <section class="panel" id="p-note">
   <div class="inner">
@@ -559,6 +585,7 @@
     task: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.2l2.8 2.8L16.2 9.5"/>',
     quote: '<path d="M4 17.5c0-4.5 1.5-8 5.5-10M14 17.5c0-4.5 1.5-8 5.5-10"/><path d="M4 17.5h4.5v-4.5H4.6M14 17.5h4.5v-4.5h-3.9"/>',
     minus: '<path d="M4 12h16"/>',
+    plus: '<path d="M12 4v16M4 12h16"/>',
     cloud: '<path d="M7 19a4.5 4.5 0 0 1-.7-8.9 6 6 0 0 1 11.6 1.4 3.8 3.8 0 0 1-.3 7.5z"/><path d="M9.6 14.3l1.9 1.9 3.4-3.4"/>',
     cloudOff: '<path d="M7 19a4.5 4.5 0 0 1-.7-8.9M10 6.4a6 6 0 0 1 7.9 5.1 3.8 3.8 0 0 1 1.7 6.6M3.5 3.5l17 17"/>',
     sync: '<path d="M20 11.5A8 8 0 0 0 6 6.6L4 8.5M4 3.8v4.7h4.7"/><path d="M4 12.5a8 8 0 0 0 14 4.9l2-1.9M20 20.2v-4.7h-4.7"/>',
@@ -696,6 +723,10 @@
       if (folder && parts[3] === 'n') {
         const note = folder.notes.find(n => n.id === parts[4]);
         if (note) showNote(tab, folder, note); else go(`#/${tab}/f/${folder.id}`, true);
+      } else if (folder && parts[3] === 'v') {
+        const meta = folder.files.find(f => f.id === parts[4]);
+        showFolder(tab, folder);
+        if (meta) showViewer(meta); else go(`#/${tab}/f/${folder.id}`, true);
       } else if (folder) showFolder(tab, folder);
       else if (parts[1]) go(`#/${tab}`, true);
     }
@@ -1233,7 +1264,13 @@
     }
     return blob;
   }
+  const isPdf = m => /pdf/i.test(m.type) || /\.pdf$/i.test(m.name);
+  const isImage = m => /^image\//.test(m.type);
   async function openFile(meta) {
+    if (isPdf(meta) || isImage(meta)) return go(`#/${curSec}/f/${curFolder.id}/v/${meta.id}`);
+    return downloadFile(meta);
+  }
+  async function downloadFile(meta) {
     const blob = await getBlob(meta);
     if (!blob) return alert(navigator.onLine ? '파일을 찾지 못했어요.' : '인터넷에 연결되면 열 수 있어요.');
     const url = URL.createObjectURL(new Blob([blob], { type: meta.type || 'application/octet-stream' }));
@@ -1242,6 +1279,98 @@
     else { const a = document.createElement('a'); a.href = url; a.download = meta.name; a.click(); }
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+
+  // ---------- 파일 보기 (PDF는 앱 안에서 바로 보여줌) ----------
+  let viewTask = null;
+  let pdfjsP = null, viewToken = 0, viewDoc = null, viewUrl = null, viewMeta = null, viewZoom = 1, pageObserver = null;
+  const loadPdfjs = () => pdfjsP ||= import('./pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.mjs'; return m; });
+  function showViewer(meta) {
+    const token = ++viewToken;
+    viewMeta = meta; viewZoom = 1;
+    $('vwName').textContent = meta.name;
+    $('vwInfo').textContent = '불러오는 중…';
+    $('vwZoom').hidden = !isPdf(meta);
+    $('vwBody').innerHTML = '';
+    $('p-viewer').classList.add('on');
+    $('p-viewer').scrollTop = 0;
+    leaveHooks.push(closeViewer);
+    (async () => {
+      const blob = await getBlob(meta);
+      if (token !== viewToken) return;
+      if (!blob) { $('vwInfo').textContent = ''; $('vwBody').innerHTML = `<div class="empty">${navigator.onLine ? '파일을 찾지 못했어요.' : '인터넷에 연결되면 열 수 있어요.'}</div>`; return; }
+      if (isImage(meta)) {
+        viewUrl = URL.createObjectURL(blob);
+        $('vwBody').innerHTML = `<img class="vw-img" src="${viewUrl}" alt="">`;
+        $('vwInfo').textContent = sizeStr(meta.size);
+        return;
+      }
+      try {
+        const pdfjs = await loadPdfjs();
+        const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: 'pdfjs/cmaps/', cMapPacked: true,
+          standardFontDataUrl: 'pdfjs/standard_fonts/', wasmUrl: 'pdfjs/wasm/' });
+        const doc = await task.promise;
+        if (token !== viewToken) { task.destroy(); return; }
+        viewDoc = doc; viewTask = task;
+        $('vwInfo').textContent = `${doc.numPages}쪽`;
+        await layoutPages();
+      } catch (e) {
+        console.warn('pdf', e);
+        if (token !== viewToken) return;
+        $('vwInfo').textContent = '';
+        $('vwBody').innerHTML = `<div class="empty">PDF를 보여주지 못했어요.<br>오른쪽 위 '저장'으로 받아서 열어 보세요.</div>`;
+      }
+    })();
+  }
+  // 쪽마다 자리를 먼저 잡아두고, 화면에 보이는 쪽만 그림 (쪽 수가 많아도 가볍게)
+  async function layoutPages() {
+    const doc = viewDoc, token = viewToken; if (!doc) return;
+    if (pageObserver) pageObserver.disconnect();
+    const body = $('vwBody'); body.innerHTML = '';
+    const width = Math.min(body.clientWidth, 900) - 16;
+    pageObserver = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) renderPage(en.target); }), { root: $('p-viewer'), rootMargin: '600px 0px' });
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      if (token !== viewToken || doc !== viewDoc) return;
+      const vp1 = page.getViewport({ scale: 1 });
+      const scale = width / vp1.width * viewZoom;
+      const box = document.createElement('div');
+      box.className = 'vw-page';
+      box.style.width = Math.round(vp1.width * scale) + 'px';
+      box.style.height = Math.round(vp1.height * scale) + 'px';
+      box.dataset.n = n; box.dataset.scale = scale;
+      box.innerHTML = `<span class="vw-pno">${n}</span>`;
+      body.appendChild(box);
+      pageObserver.observe(box);
+    }
+  }
+  async function renderPage(box) {
+    if (box.dataset.done || !viewDoc) return;
+    box.dataset.done = '1';
+    const page = await viewDoc.getPage(Number(box.dataset.n));
+    const scale = Number(box.dataset.scale);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const vp = page.getViewport({ scale: scale * dpr });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+    canvas.style.width = '100%'; canvas.style.height = '100%';
+    box.prepend(canvas);
+    try { await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport: vp }).promise; } catch (e) { console.warn('render', e); }
+  }
+  function closeViewer() {
+    viewToken++;
+    if (pageObserver) { pageObserver.disconnect(); pageObserver = null; }
+    try { if (viewTask) viewTask.destroy(); } catch (e) { console.warn(e); }
+    viewTask = null; viewDoc = null;
+    if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = null; }
+    $('vwBody').innerHTML = '';
+  }
+  $('vwZoomIn').onclick = () => { if (viewZoom < 3) { viewZoom = Math.min(3, viewZoom + 0.5); keepRelScroll(layoutPages); } };
+  $('vwZoomOut').onclick = () => { if (viewZoom > 1) { viewZoom = Math.max(1, viewZoom - 0.5); keepRelScroll(layoutPages); } };
+  async function keepRelScroll(fn) {
+    const v = $('p-viewer'), ratio = v.scrollTop / Math.max(1, v.scrollHeight);
+    await fn(); v.scrollTop = ratio * v.scrollHeight;
+  }
+  $('vwDownload').onclick = () => viewMeta && downloadFile(viewMeta);
 
   // ---------- 글 쓰기 ----------
   function showNote(sec, folder, note) {

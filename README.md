@@ -21,6 +21,7 @@
 | `sw.js` | 오프라인용 캐시 |
 | `supabase.js` | Supabase 연결 라이브러리 (@supabase/supabase-js 2.120.0, 오프라인용으로 저장소에 포함) |
 | `marked.js`, `purify.js` | 글을 마크다운으로 보여주는 라이브러리 (marked 18.4.1, DOMPurify 3.5.1) |
+| `pdfjs/` | PDF를 앱 안에서 보여주는 라이브러리 (pdfjs-dist 6.5.438, 한글 PDF용 cmaps 포함, Apache-2.0) |
 | `supabase_setup.sql` | Supabase 표·파일 저장소·접근 권한 설정 |
 | `icon-192.png`, `icon-512.png` | 앱 아이콘 |
 
