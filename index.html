@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
 <title>내 달력</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -180,6 +180,33 @@
     padding: 0 16px; min-height: 60vh; }
   .note-body:focus { background: transparent; }
   .note-meta { font-size: 12px; color: var(--sub); padding: 0 16px 8px; }
+  .md-tools { position: sticky; top: 60px; z-index: 1; background: var(--bg); display: flex; gap: 4px; overflow-x: auto; padding: 4px 12px 8px;
+    scrollbar-width: none; }
+  .md-tools::-webkit-scrollbar { display: none; }
+  .md-tools button { flex-shrink: 0; min-width: 40px; height: 36px; padding: 0 10px; border-radius: 9px; background: #fff; border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
+  .md-tools button:active { background: var(--line); }
+  .p-head .txtbtn.primary { color: var(--text); font-weight: 700; }
+  .note-title-view { font-size: 22px; font-weight: 800; padding: 6px 16px 4px; word-break: break-all; }
+  .md-view { padding: 4px 16px 40px; font-size: 16px; line-height: 1.75; word-break: break-word; min-height: 40vh; }
+  .md-view > :first-child { margin-top: 0; }
+  .md-view h1, .md-view h2, .md-view h3 { line-height: 1.35; margin: 1.2em 0 .5em; }
+  .md-view h1 { font-size: 22px; } .md-view h2 { font-size: 19px; } .md-view h3 { font-size: 17px; }
+  .md-view p { margin: .5em 0; }
+  .md-view ul, .md-view ol { padding-left: 1.4em; margin: .5em 0; }
+  .md-view li > input[type=checkbox] { margin: 0 6px 0 -1.3em; width: 16px; height: 16px; vertical-align: -2px; accent-color: var(--accent); }
+  .md-view li:has(> input[type=checkbox]) { list-style: none; }
+  .md-view blockquote { margin: .6em 0; padding: 4px 12px; border-left: 4px solid var(--line); color: var(--sub); }
+  .md-view hr { border: 0; border-top: 1px solid var(--line); margin: 1.2em 0; }
+  .md-view code { background: #eceef1; border-radius: 5px; padding: 1px 5px; font-size: .9em; }
+  .md-view pre { background: #eceef1; border-radius: 10px; padding: 10px 12px; overflow-x: auto; }
+  .md-view pre code { background: none; padding: 0; }
+  .md-view a { color: var(--in); }
+  .md-view img { max-width: 100%; }
+  .md-view .table-wrap { overflow-x: auto; margin: .7em 0; }
+  .md-view table { border-collapse: collapse; font-size: 14px; min-width: 100%; background: #fff; }
+  .md-view th, .md-view td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  .md-view th { background: #f0f1f4; font-weight: 700; white-space: nowrap; }
+  .md-empty { color: var(--sub); }
 
   .syncbar { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 12px; color: var(--sub); margin-top: 18px; }
   .syncbar button { font-size: 12px; color: var(--sub); text-decoration: underline; }
@@ -379,15 +406,37 @@
     <div class="p-head">
       <button class="back" aria-label="뒤로">←</button>
       <h2 id="noteFolderName" style="font-size:15px;color:var(--sub);font-weight:600"></h2>
+      <button class="txtbtn primary" id="noteModeBtn">편집</button>
+      <button class="txtbtn" id="exportMdBtn">.md 저장</button>
       <button class="txtbtn" id="deleteNoteBtn">삭제</button>
     </div>
-    <input class="note-title" id="noteTitle" placeholder="제목">
-    <div class="note-meta" id="noteMeta"></div>
-    <textarea class="note-body" id="noteBody" placeholder="내용을 적어요"></textarea>
+    <div id="noteView">
+      <div class="note-title-view" id="noteTitleView"></div>
+      <div class="note-meta" id="noteMetaView"></div>
+      <div class="md-view" id="mdView"></div>
+    </div>
+    <div id="noteEdit" hidden>
+      <input class="note-title" id="noteTitle" placeholder="제목">
+      <div class="md-tools" id="mdTools">
+        <button type="button" data-md="h">제목</button>
+        <button type="button" data-md="b"><b>B</b></button>
+        <button type="button" data-md="i"><i>I</i></button>
+        <button type="button" data-md="ul">• 목록</button>
+        <button type="button" data-md="ol">1. 번호</button>
+        <button type="button" data-md="task">☐ 체크</button>
+        <button type="button" data-md="table">표</button>
+        <button type="button" data-md="quote">❝ 인용</button>
+        <button type="button" data-md="hr">― 줄</button>
+      </div>
+      <div class="note-meta" id="noteMeta"></div>
+      <textarea class="note-body" id="noteBody" placeholder="내용을 적어요&#10;&#10;위 버튼으로 굵게, 표, 목록을 넣을 수 있어요.&#10;(마크다운: **굵게**, # 제목, - 목록, | 표 |)"></textarea>
+    </div>
   </div>
 </section>
 
 <script src="supabase.js"></script>
+<script src="marked.js"></script>
+<script src="purify.js"></script>
 <script>
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
@@ -881,6 +930,10 @@
   });
 
   // ---------- 폴더 안 ----------
+  function mdPreview(body) {
+    const line = (body || '').split('\n').map(l => l.trim()).find(l => l && !/^(\|?\s*:?-{3,}|-{3,}|\*{3,})/.test(l)) || '';
+    return line.replace(/^(#{1,6}\s|[-*+]\s\[[ xX]\]\s|[-*+]\s|\d+\.\s|>\s)/, '').replace(/\*\*|__|\*|`/g, '').replace(/\|/g, ' ').trim();
+  }
   function showFolder(sec, folder) {
     curSec = sec; curFolder = folder;
     $('folderName').textContent = folder.name;
@@ -891,7 +944,7 @@
     $('itemList').innerHTML = items.length ? items.map(it => it.kind === 'note' ? `
       <button class="item" data-note="${it.n.id}"><span class="ii">📝</span><span class="ib">
         <div class="it">${esc(it.n.title || '제목 없음')}</div>
-        <div class="is">${dateStr(it.n.updated)} · ${esc((it.n.body || '').split('\n').find(l => l.trim()) || '')}</div></span></button>` : `
+        <div class="is">${dateStr(it.n.updated)} · ${esc(mdPreview(it.n.body))}</div></span></button>` : `
       <div class="item" data-file="${it.f.id}" role="button"><span class="ii">${fileIcon(it.f.name, it.f.type)}</span><span class="ib">
         <div class="it">${esc(it.f.name)}</div><div class="is">${dateStr(it.f.added)} · ${sizeStr(it.f.size)}${it.f.remote ? '' : ' · 올리는 중'}</div></span>
         <button class="del" aria-label="파일 삭제">×</button></div>`).join('')
@@ -921,6 +974,14 @@
   $('uploadInput').onchange = async e => {
     const files = [...e.target.files]; e.target.value = '';
     for (const file of files) {
+      if (/\.(md|markdown)$/i.test(file.name) && file.size < 2 * 1048576 && confirm(`'${file.name}'을(를) 글로 불러올까요?\n(취소하면 파일로 올려요)`)) {
+        let body = await file.text(), title = file.name.replace(/\.(md|markdown)$/i, '');
+        const m = body.match(/^#\s+(.+)\n+/);
+        if (m) { title = m[1].trim(); body = body.slice(m[0].length); }
+        const now = Date.now();
+        curFolder.notes.push({ id: uid(), title, body, created: now, updated: now });
+        save(); continue;
+      }
       if (file.size > 50 * 1048576) { alert(`${file.name}은(는) ${sizeStr(file.size)}예요. 50MB가 넘는 파일은 올릴 수 없어요.`); continue; }
       const id = uid();
       try {
@@ -971,7 +1032,7 @@
     $('noteMeta').textContent = `마지막 수정 ${dateStr(note.updated)}`;
     $('p-note').classList.add('on');
     $('p-note').scrollTop = 0;
-    autoGrow();
+    setNoteMode(!note.title && !note.body ? 'edit' : 'view');
     if (!note.title && !note.body) setTimeout(() => $('noteTitle').focus(), 50);
     leaveHooks.push(() => {
       saveNote.flush();
@@ -987,7 +1048,128 @@
     curNote.title = $('noteTitle').value; curNote.body = $('noteBody').value; curNote.updated = Date.now();
     save(); $('noteMeta').textContent = '저장됨';
   }, 500);
-  function autoGrow() { const t = $('noteBody'); t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight, window.innerHeight * 0.6) + 'px'; }
+  // 글 상자를 내용 길이에 맞게 늘림. 높이를 잠깐 줄였다 늘리는 동안 화면이 위로 튀지 않게 스크롤 위치를 지킴
+  function autoGrow() {
+    const t = $('noteBody'), panel = $('p-note'), top = panel.scrollTop;
+    t.style.height = 'auto';
+    t.style.height = Math.max(t.scrollHeight + 4, window.innerHeight * 0.6) + 'px';
+    panel.scrollTop = top;
+    keepCaretVisible();
+  }
+  // 커서가 있는 줄이 화면(키보드 위)에 보이게 함
+  const mirror = document.createElement('div');
+  function caretY(t) {
+    const cs = getComputedStyle(t);
+    mirror.style.cssText = `position:absolute;visibility:hidden;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;
+      width:${t.clientWidth}px;font:${cs.font};line-height:${cs.lineHeight};padding:${cs.padding};letter-spacing:${cs.letterSpacing};box-sizing:border-box`;
+    mirror.textContent = t.value.slice(0, t.selectionEnd) + '\u200b';
+    document.body.appendChild(mirror);
+    const y = mirror.scrollHeight; mirror.remove();
+    return y;
+  }
+  function keepCaretVisible() {
+    const t = $('noteBody'), panel = $('p-note');
+    if (document.activeElement !== t) return;
+    const view = window.visualViewport ? visualViewport.height : window.innerHeight;
+    const lineH = parseFloat(getComputedStyle(t).lineHeight) || 28;
+    const caretTop = t.getBoundingClientRect().top + caretY(t) - lineH;   // 화면 기준 커서 줄 위치
+    const headH = 110;   // 위쪽 고정 영역(뒤로가기 줄 + 서식 버튼)
+    if (caretTop + lineH > view - 16) panel.scrollTop += caretTop + lineH - (view - 16) + lineH;
+    else if (caretTop < headH) panel.scrollTop -= headH - caretTop + 8;
+  }
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(keepCaretVisible, 50));
+  $('noteBody').addEventListener('focus', () => setTimeout(keepCaretVisible, 300));
+  $('noteBody').addEventListener('click', () => setTimeout(keepCaretVisible, 50));
+
+  // 보기 / 편집
+  marked.setOptions({ gfm: true, breaks: true });
+  DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); } });
+  function renderMd(text) {
+    const html = DOMPurify.sanitize(marked.parse(text || ''));
+    const box = document.createElement('div'); box.innerHTML = html;
+    box.querySelectorAll('table').forEach(tb => { const w = document.createElement('div'); w.className = 'table-wrap'; tb.replaceWith(w); w.appendChild(tb); });
+    return box.innerHTML;
+  }
+  let noteMode = 'view';
+  function setNoteMode(mode) {
+    noteMode = mode;
+    $('noteView').hidden = mode !== 'view';
+    $('noteEdit').hidden = mode !== 'edit';
+    $('noteModeBtn').textContent = mode === 'view' ? '편집' : '완료';
+    if (mode === 'view') {
+      saveNote.flush();
+      $('noteTitleView').textContent = curNote.title || '제목 없음';
+      $('noteMetaView').textContent = `마지막 수정 ${dateStr(curNote.updated)}`;
+      $('mdView').innerHTML = curNote.body.trim() ? renderMd(curNote.body) : '<p class="md-empty">내용이 없어요. 오른쪽 위 "편집"을 눌러 적어 보세요.</p>';
+      // 체크 목록은 보기 화면에서 눌러서 체크할 수 있게 함
+      $('mdView').querySelectorAll('li > input[type=checkbox]').forEach((cb, i) => { cb.disabled = false; cb.dataset.idx = i; });
+    } else {
+      autoGrow();
+    }
+  }
+  $('noteModeBtn').onclick = () => {
+    if (noteMode === 'view') { setNoteMode('edit'); const t = $('noteBody'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); setTimeout(keepCaretVisible, 300); }
+    else setNoteMode('view');
+  };
+  $('mdView').addEventListener('change', e => {
+    const cb = e.target; if (cb.type !== 'checkbox') return;
+    let n = -1;
+    const body = curNote.body.replace(/^(\s*(?:[-*+]|\d+\.)\s+)\[( |x|X)\]/gm, (m, pre) => (++n === Number(cb.dataset.idx)) ? `${pre}[${cb.checked ? 'x' : ' '}]` : m);
+    $('noteBody').value = body; saveNote(); saveNote.flush();
+  });
+
+  // 서식 버튼: 누를 때 글 상자 커서가 사라지지 않게 함
+  $('mdTools').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  $('mdTools').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const t = $('noteBody'); t.focus();
+    let s0 = t.selectionStart, s1 = t.selectionEnd;
+    const v = t.value, sel = v.slice(s0, s1);
+    const wrap = (mark, ph) => {
+      const inner = sel || ph;
+      t.setRangeText(mark + inner + mark, s0, s1, 'end');
+      if (!sel) t.setSelectionRange(s0 + mark.length, s0 + mark.length + inner.length);
+    };
+    const prefixLines = (fn) => {
+      const ls = v.lastIndexOf('\n', s0 - 1) + 1;
+      let le = v.indexOf('\n', Math.max(s1 - (s1 > s0 && v[s1 - 1] === '\n' ? 1 : 0), s0)); if (le < 0) le = v.length;
+      const lines = v.slice(ls, le).split('\n').map(fn);
+      const out = lines.join('\n');
+      t.setRangeText(out, ls, le, 'end');
+    };
+    const insertBlock = (text, selFrom, selLen) => {
+      const before = v.slice(0, s0), needNL = before && !before.endsWith('\n') ? '\n' : '';
+      const needNL2 = before && !/\n\n$/.test(before + needNL) ? '\n' : '';
+      const ins = needNL + needNL2 + text + '\n';
+      t.setRangeText(ins, s0, s1, 'end');
+      if (selFrom != null) { const st = s0 + needNL.length + needNL2.length + selFrom; t.setSelectionRange(st, st + selLen); }
+    };
+    const strip = l => l.replace(/^(\s*)(#{1,3}\s|[-*+]\s\[[ xX]\]\s|[-*+]\s|\d+\.\s|>\s)/, '$1');
+    switch (b.dataset.md) {
+      case 'b': wrap('**', '굵게'); break;
+      case 'i': wrap('*', '기울임'); break;
+      case 'h': prefixLines(l => /^## /.test(l) ? l.slice(3) : '## ' + strip(l)); break;
+      case 'ul': prefixLines(l => /^[-*+] (?!\[)/.test(l) ? l.slice(2) : '- ' + strip(l)); break;
+      case 'ol': { let n = 0; prefixLines(l => /^\d+\. /.test(l) ? l.replace(/^\d+\. /, '') : `${++n}. ` + strip(l)); break; }
+      case 'task': prefixLines(l => /^[-*+] \[[ xX]\] /.test(l) ? l.slice(6) : '- [ ] ' + strip(l)); break;
+      case 'quote': prefixLines(l => /^> /.test(l) ? l.slice(2) : '> ' + strip(l)); break;
+      case 'hr': insertBlock('---\n'); break;
+      case 'table': insertBlock('| 항목 | 내용 |\n| --- | --- |\n|  |  |\n|  |  |', 2, 2); break;
+    }
+    t.dispatchEvent(new Event('input'));
+  });
+
+  // .md 파일로 저장
+  const safeName = s => (s || '제목 없음').replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 80) || '제목 없음';
+  $('exportMdBtn').onclick = () => {
+    saveNote.flush();
+    const text = (curNote.title ? `# ${curNote.title}\n\n` : '') + curNote.body + (curNote.body.endsWith('\n') ? '' : '\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    a.download = safeName(curNote.title) + '.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
   $('noteTitle').addEventListener('input', saveNote);
   $('noteBody').addEventListener('input', () => { saveNote(); autoGrow(); });
   $('noteTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('noteBody').focus(); } });
