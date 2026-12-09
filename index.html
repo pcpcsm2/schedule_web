@@ -37,6 +37,7 @@
   textarea:focus { border-color: var(--accent); background: #fff; }
 
   /* 아래 탭 */
+  body.typing .tabbar { display: none; }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line);
     display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
   .tabbar button { flex: 1; max-width: 180px; height: var(--tabh); display: flex; flex-direction: column; align-items: center;
@@ -99,6 +100,21 @@
   .sheet h3 small { color: var(--sub); font-weight: 600; font-size: 13px; }
   .sheet .add-row { margin-bottom: 8px; }
   .sheet .cats { margin-bottom: 8px; }
+  .f-label { display: block; font-size: 13px; font-weight: 700; color: var(--sub); margin: 4px 2px 5px; }
+  .f-label small { font-weight: 500; }
+  .sheet input[type=date], .sheet input[type=time] { min-height: 44px; }
+  .clear-btn { flex-shrink: 0; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 13px; color: var(--sub); }
+  .sheet textarea { margin-bottom: 8px; }
+  .ev-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 10px 2px; border-top: 1px solid var(--line); }
+  .ev-item:first-child { border-top: 0; }
+  .ev-item:active { background: var(--bg); }
+  .ev-item .tm { width: 72px; white-space: nowrap; flex-shrink: 0; font-size: 13px; font-weight: 700; color: #1d4ed8; padding-top: 2px; }
+  .ev-item .tm.all { color: var(--sub); font-weight: 600; }
+  .ev-item .bd { flex: 1; min-width: 0; }
+  .ev-item .tt { font-weight: 700; font-size: 15px; word-break: break-all; }
+  .ev-item .mm { font-size: 13px; color: var(--sub); margin-top: 2px; white-space: pre-wrap; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ev-empty { color: var(--sub); font-size: 14px; }
+  .sheet { max-height: 92vh; overflow-y: auto; }
   .sheet .actions { display: flex; gap: 8px; margin-top: 6px; }
   .sheet .actions button { flex: 1; padding: 13px; border-radius: 12px; font-weight: 700; }
   .sheet .actions .danger { background: #fdecec; color: var(--out); flex: 0 0 80px; }
@@ -124,6 +140,9 @@
   .day.today { background: var(--today); border-radius: 8px; }
   .day .amt { font-size: 10.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; letter-spacing: -0.4px;
     padding-left: 2px; overflow: hidden; }
+  .day .ev { display: block; font-size: 10px; font-weight: 600; line-height: 1.5; margin: 1px 1px 0; padding: 0 3px; border-radius: 4px;
+    background: #e8f0fe; color: #1d4ed8; white-space: nowrap; overflow: hidden; letter-spacing: -0.3px; }
+  .day .ev-more { font-size: 9.5px; color: var(--sub); padding-left: 4px; line-height: 1.4; }
   .day .marks { margin-top: auto; display: flex; gap: 3px; padding-left: 3px; font-size: 9.5px; color: var(--sub); align-items: center; }
   .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sub); display: inline-block; }
   .todo-badge { display: inline-flex; align-items: center; }
@@ -320,6 +339,10 @@
       <button id="dNext" aria-label="다음날"><i data-i="chevR"></i></button>
     </div>
     <div class="card">
+      <h3>일정 <button type="button" class="memo-mode" id="addEventBtn">+ 일정 추가</button></h3>
+      <div id="eventList"></div>
+    </div>
+    <div class="card">
       <h3>체크리스트 <small id="todoCount"></small></h3>
       <form class="add-row" id="todoForm">
         <input id="todoInput" placeholder="할 일 추가" autocomplete="off" enterkeyhint="done">
@@ -384,6 +407,25 @@
     <div class="card" id="scList"></div>
   </div>
 </section>
+
+<!-- 일정 추가·수정 -->
+<div class="sheet-bg" id="eventSheet">
+  <form class="sheet" id="eventForm">
+    <h3><span id="evSheetTitle">일정 추가</span></h3>
+    <label class="f-label">날짜</label>
+    <div class="add-row"><input id="evDate" type="date" required></div>
+    <label class="f-label">시간 <small>(선택)</small></label>
+    <div class="add-row"><input id="evTime" type="time"><button type="button" class="clear-btn" id="evTimeClear">시간 없음</button></div>
+    <label class="f-label">제목 <small>(달력에 보이는 글자)</small></label>
+    <div class="add-row"><input id="evTitle" placeholder="예: 치과, 면접, 친구 생일" autocomplete="off" maxlength="60" required></div>
+    <label class="f-label">메모</label>
+    <textarea id="evMemo" placeholder="장소, 준비물 등" style="min-height:80px"></textarea>
+    <div class="actions">
+      <button type="button" class="danger" id="evDelete">삭제</button>
+      <button type="submit" class="add">저장</button>
+    </div>
+  </form>
+</div>
 
 <!-- 지출·수입 수정 -->
 <div class="sheet-bg" id="editSheet">
@@ -702,7 +744,8 @@
   }
 
   // ---------- 달력 ----------
-  const emptyDay = () => ({ todos: [], money: [], note: '' });
+  const emptyDay = () => ({ todos: [], money: [], note: '', events: [] });
+  const sortEvents = evs => [...evs].sort((a, b) => (a.time || '') < (b.time || '') ? -1 : (a.time || '') > (b.time || '') ? 1 : 0);
   function getDay(key) { const d = db.days[key]; return d ? { ...emptyDay(), ...d } : emptyDay(); }
   function setDay(key, d) { d.u = Date.now(); db.days[key] = d; save(); }
   function sums(d) { let i = 0, o = 0; d.money.forEach(x => x.type === 'in' ? i += x.amount : o += x.amount); return { i, o }; }
@@ -730,7 +773,10 @@
       let marks = '';
       if (day.todos.length) marks += `<span class="todo-badge ${doneCnt === day.todos.length ? 'done' : ''}">${svg('check')}${doneCnt}/${day.todos.length}</span>`;
       if (day.note.trim()) marks += `<span class="dot"></span>`;
-      html += `<button class="${cls}" data-key="${k}"><span class="num">${d}</span>
+      const evs = sortEvents(day.events), shown = evs.slice(0, 2);
+      const evHtml = shown.map(e => `<span class="ev" data-full="${esc(e.title)}">${esc(e.title)}</span>`).join('')
+        + (evs.length > 2 ? `<span class="ev-more">+${evs.length - 2}</span>` : '');
+      html += `<button class="${cls}" data-key="${k}"><span class="num">${d}</span>${evHtml}
         ${i ? `<span class="amt c-in">+${fmt(i)}</span>` : ''}${o ? `<span class="amt c-out">-${fmt(o)}</span>` : ''}
         <span class="marks">${marks}</span></button>`;
     }
@@ -748,6 +794,13 @@
     document.querySelectorAll('.day .amt').forEach(el => {
       let size = 10.5; el.style.fontSize = size + 'px';
       while (el.scrollWidth > el.clientWidth && size > 7) { size -= 0.5; el.style.fontSize = size + 'px'; }
+    });
+    // 일정 제목이 칸보다 길면 뒤를 잘라 '..' 으로 표시
+    document.querySelectorAll('.day .ev').forEach(el => {
+      const full = el.dataset.full; el.textContent = full;
+      if (el.scrollWidth <= el.clientWidth) return;
+      let n = full.length;
+      while (n > 1) { n--; el.textContent = full.slice(0, n) + '..'; if (el.scrollWidth <= el.clientWidth) break; }
     });
   }
   window.addEventListener('resize', fitAmounts);
@@ -778,7 +831,7 @@
     $('memoEdit').hidden = mode !== 'edit';
     $('memoModeBtn').textContent = mode === 'view' ? '편집' : '완료';
     if (mode === 'view') { saveMemo.flush(); renderMemoView(); }
-    else { $('memoInput').value = db.memo; const t = $('memoInput'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    else { $('memoInput').value = db.memo; const t = $('memoInput'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); growMemo(); }
   }
   $('memoModeBtn').onclick = () => setMemoMode(memoMode === 'view' ? 'edit' : 'view');
   $('memoView').addEventListener('click', e => { if (e.target.closest('a, input')) return; setMemoMode('edit'); });
@@ -793,8 +846,15 @@
   }, 500);
   $('memoInput').addEventListener('input', () => {
     $('memoSaved').textContent = ''; saveMemo();
-    const t = $('memoInput'), y = window.scrollY; t.style.height = 'auto'; t.style.height = Math.max(140, t.scrollHeight + 4) + 'px'; window.scrollTo(0, y);
+    growMemo();
   });
+  // 메모 상자를 내용에 맞게 늘림 (늘리는 동안 화면이 튀지 않게 스크롤 위치 유지 + 커서 줄 보이게)
+  function growMemo() {
+    const t = $('memoInput'), sc = document.scrollingElement, y = sc.scrollTop;
+    t.style.height = 'auto'; t.style.height = Math.max(140, t.scrollHeight + 4) + 'px';
+    sc.scrollTop = y;
+    keepMemoCaret();
+  }
   $('memoInput').addEventListener('blur', saveMemo.flush);
 
   // ---------- 날짜 상세 ----------
@@ -822,6 +882,11 @@
     const day = getDay(curKey);
     const done = day.todos.filter(x => x.done).length;
     $('todoCount').textContent = day.todos.length ? `${done}/${day.todos.length} 완료` : '';
+    const evs = sortEvents(day.events);
+    $('eventList').innerHTML = evs.length ? evs.map(e => `
+      <button class="ev-item" data-id="${e.id}"><span class="tm ${e.time ? '' : 'all'}">${e.time ? timeLabel(e.time) : '하루 종일'}</span>
+        <span class="bd"><div class="tt">${esc(e.title)}</div>${e.memo ? `<div class="mm">${esc(e.memo)}</div>` : ''}</span></button>`).join('')
+      : '<div class="ev-empty">일정이 없어요.</div>';
     $('todoList').innerHTML = day.todos.map(t => `
       <li class="${t.done ? 'done' : ''}" data-id="${t.id}"><input type="checkbox" ${t.done ? 'checked' : ''}>
       <span class="txt">${esc(t.text)}</span><button class="del" aria-label="삭제">${svg('x')}</button></li>`).join('');
@@ -892,6 +957,52 @@
   }, 500);
   $('noteInput').addEventListener('input', () => { $('savedMsg').textContent = ''; saveDayNote(); });
   $('noteInput').addEventListener('blur', saveDayNote.flush);
+
+  // ---------- 일정 ----------
+  const timeLabel = t => { const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${pad(m)}`; };
+  let evKey = null, evId = null;
+  function openEvent(dayKey, id) {
+    const e = id ? getDay(dayKey).events.find(x => x.id === id) : null;
+    if (id && !e) return;
+    evKey = dayKey; evId = id || null;
+    $('evSheetTitle').textContent = e ? '일정 수정' : '일정 추가';
+    $('evDate').value = dayKey;
+    $('evTime').value = e ? e.time || '' : '';
+    $('evTitle').value = e ? e.title : '';
+    $('evMemo').value = e ? e.memo || '' : '';
+    $('evDelete').hidden = !e;
+    $('eventSheet').classList.add('on');
+    if (!e) setTimeout(() => $('evTitle').focus(), 50);
+  }
+  const closeEvent = () => { $('eventSheet').classList.remove('on'); evKey = evId = null; document.activeElement && document.activeElement.blur(); };
+  $('addEventBtn').onclick = () => openEvent(curKey);
+  $('eventList').addEventListener('click', e => { const b = e.target.closest('.ev-item'); if (b) openEvent(curKey, b.dataset.id); });
+  $('eventSheet').addEventListener('click', e => { if (e.target === $('eventSheet')) closeEvent(); });
+  $('evTimeClear').onclick = () => { $('evTime').value = ''; };
+  $('eventForm').onsubmit = e => {
+    e.preventDefault();
+    const title = $('evTitle').value.trim(), date = $('evDate').value;
+    if (!title) return $('evTitle').focus();
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return $('evDate').focus();
+    const data = { title, time: $('evTime').value || '', memo: $('evMemo').value.trim() };
+    if (evId) {
+      const from = getDay(evKey), old = from.events.find(x => x.id === evId);
+      if (date === evKey) { Object.assign(old, data); setDay(evKey, from); }
+      else {   // 날짜를 바꾸면 그 날로 옮김
+        from.events = from.events.filter(x => x.id !== evId); setDay(evKey, from);
+        const to = getDay(date); to.events.push({ ...old, ...data }); setDay(date, to);
+      }
+    } else {
+      const to = getDay(date); to.events.push({ id: uid(), ...data }); setDay(date, to);
+    }
+    closeEvent(); route();
+  };
+  $('evDelete').onclick = () => {
+    const day = getDay(evKey), x = day.events.find(v => v.id === evId); if (!x) return closeEvent();
+    if (!confirm(`'${x.title}' 일정을 지울까요?`)) return;
+    day.events = day.events.filter(v => v.id !== evId); setDay(evKey, day); closeEvent(); route();
+  };
+  window.addEventListener('hashchange', () => { if (evKey) closeEvent(); });
 
   // ---------- 항목별 지출 ----------
   function monthEntries(ym) {
@@ -1154,17 +1265,24 @@
     const y = mirror.scrollHeight; mirror.remove();
     return y;
   }
-  function keepCaretVisible() {
-    const t = $('noteBody'), panel = $('p-note');
+  // t: 글 상자, scroller: 스크롤되는 영역, headH: 위쪽에 고정돼 가리는 높이
+  function keepCaret(t, scroller, headH) {
     if (document.activeElement !== t) return;
     const view = window.visualViewport ? visualViewport.height : window.innerHeight;
     const lineH = parseFloat(getComputedStyle(t).lineHeight) || 28;
-    const caretTop = t.getBoundingClientRect().top + caretY(t) - lineH;   // 화면 기준 커서 줄 위치
-    const headH = 110;   // 위쪽 고정 영역(뒤로가기 줄 + 서식 버튼)
-    if (caretTop + lineH > view - 16) panel.scrollTop += caretTop + lineH - (view - 16) + lineH;
-    else if (caretTop < headH) panel.scrollTop -= headH - caretTop + 8;
+    const caretTop = t.getBoundingClientRect().top + caretY(t) - t.scrollTop - lineH;   // 화면 기준 커서 줄 위치
+    if (caretTop + lineH > view - 16) scroller.scrollTop += caretTop + lineH - (view - 16) + lineH;
+    else if (caretTop < headH) scroller.scrollTop -= headH - caretTop + 8;
   }
-  if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(keepCaretVisible, 50));
+  const keepCaretVisible = () => keepCaret($('noteBody'), $('p-note'), 110);
+  const keepMemoCaret = () => keepCaret($('memoInput'), document.scrollingElement, 10);
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(() => { keepCaretVisible(); keepMemoCaret(); }, 50));
+  $('memoInput').addEventListener('focus', () => setTimeout(keepMemoCaret, 300));
+  $('memoInput').addEventListener('click', () => setTimeout(keepMemoCaret, 50));
+  // 글을 쓰는 동안에는 아래 탭 줄을 숨겨 키보드 바로 위 줄이 가려지지 않게 함
+  const typingEl = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/checkbox|file|date|time/.test(el.type)));
+  document.addEventListener('focusin', e => document.body.classList.toggle('typing', typingEl(e.target)));
+  document.addEventListener('focusout', () => setTimeout(() => document.body.classList.toggle('typing', typingEl(document.activeElement)), 0));
   $('noteBody').addEventListener('focus', () => setTimeout(keepCaretVisible, 300));
   $('noteBody').addEventListener('click', () => setTimeout(keepCaretVisible, 50));
 

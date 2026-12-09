@@ -1,6 +1,6 @@
 // 앱 파일을 폰에 저장해 두고 인터넷 없이도 열리게 함.
 // 인터넷이 되면 항상 새 버전을 먼저 받아오고, 안 되면 저장해 둔 버전을 씀.
-const CACHE = 'my-calendar-v10';
+const CACHE = 'my-calendar-v11';
 const FILES = ['./', 'index.html', 'supabase.js', 'marked.js', 'purify.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
