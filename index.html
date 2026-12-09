@@ -436,6 +436,7 @@
         <button type="button" data-md="ol"><i data-i="olist"></i>번호</button>
         <button type="button" data-md="task"><i data-i="task"></i>체크</button>
         <button type="button" data-md="table">표</button>
+        <button type="button" data-md="pipe" aria-label="세로줄 | 넣기" style="min-width:44px;font-size:18px">|</button>
         <button type="button" data-md="quote"><i data-i="quote"></i>인용</button>
         <button type="button" data-md="hr"><i data-i="minus"></i>줄</button>
       </div>
@@ -1195,6 +1196,7 @@
       case 'task': prefixLines(l => /^[-*+] \[[ xX]\] /.test(l) ? l.slice(6) : '- [ ] ' + strip(l)); break;
       case 'quote': prefixLines(l => /^> /.test(l) ? l.slice(2) : '> ' + strip(l)); break;
       case 'hr': insertBlock('---\n'); break;
+      case 'pipe': t.setRangeText('|', s0, s1, 'end'); break;
       case 'table': insertBlock('| 항목 | 내용 |\n| --- | --- |\n|  |  |\n|  |  |', 2, 2); break;
     }
     t.dispatchEvent(new Event('input'));
