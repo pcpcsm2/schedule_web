@@ -430,6 +430,7 @@
       <input class="note-title" id="noteTitle" placeholder="제목">
       <div class="md-tools" id="mdTools">
         <button type="button" data-md="h">제목</button>
+        <button type="button" data-md="star" aria-label="별표 * 넣기" style="min-width:44px;font-size:18px">*</button>
         <button type="button" data-md="b"><b>B</b></button>
         <button type="button" data-md="i"><i>I</i></button>
         <button type="button" data-md="ul"><i data-i="list"></i>목록</button>
@@ -1197,6 +1198,7 @@
       case 'quote': prefixLines(l => /^> /.test(l) ? l.slice(2) : '> ' + strip(l)); break;
       case 'hr': insertBlock('---\n'); break;
       case 'pipe': t.setRangeText('|', s0, s1, 'end'); break;
+      case 'star': t.setRangeText('*', s0, s1, 'end'); break;
       case 'table': insertBlock('| 항목 | 내용 |\n| --- | --- |\n|  |  |\n|  |  |', 2, 2); break;
     }
     t.dispatchEvent(new Event('input'));
