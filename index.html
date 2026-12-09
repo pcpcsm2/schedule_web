@@ -192,6 +192,9 @@
   .note-meta { font-size: 12px; color: var(--sub); padding: 0 16px 8px; }
   .md-tools { position: sticky; top: 60px; z-index: 1; background: var(--bg); display: flex; gap: 4px; overflow-x: auto; padding: 4px 12px 8px;
     scrollbar-width: none; }
+  .md-tools.memo-tools { position: static; background: transparent; padding: 0 0 8px; margin: 0 -2px; }
+  .memo-mode { font-size: 13px; font-weight: 700; color: var(--text); padding: 2px 4px; }
+  .memo-view { padding: 0 2px; min-height: 60px; font-size: 15px; cursor: text; }
   .md-tools::-webkit-scrollbar { display: none; }
   .md-tools button { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; min-width: 40px; height: 36px; padding: 0 10px; border-radius: 9px; background: #fff; border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
   .md-tools button:active { background: var(--line); }
@@ -262,8 +265,24 @@
     </section>
 
     <section class="card">
-      <h3>메모장</h3>
-      <textarea id="memoInput" placeholder="날짜와 상관없이 적어두고 싶은 것"></textarea>
+      <h3>메모장 <button type="button" class="memo-mode" id="memoModeBtn">편집</button></h3>
+      <div class="md-view memo-view" id="memoView" role="button"></div>
+      <div id="memoEdit" hidden>
+        <div class="md-tools memo-tools" id="memoTools">
+        <button type="button" data-md="h">제목</button>
+        <button type="button" data-md="star" aria-label="별표 * 넣기" style="min-width:44px;font-size:18px">*</button>
+        <button type="button" data-md="b"><b>B</b></button>
+        <button type="button" data-md="i"><i>I</i></button>
+        <button type="button" data-md="ul"><i data-i="list"></i>목록</button>
+        <button type="button" data-md="ol"><i data-i="olist"></i>번호</button>
+        <button type="button" data-md="task"><i data-i="task"></i>체크</button>
+        <button type="button" data-md="table">표</button>
+        <button type="button" data-md="pipe" aria-label="세로줄 | 넣기" style="min-width:44px;font-size:18px">|</button>
+        <button type="button" data-md="quote"><i data-i="quote"></i>인용</button>
+        <button type="button" data-md="hr"><i data-i="minus"></i>줄</button>
+        </div>
+        <textarea id="memoInput" placeholder="날짜와 상관없이 적어두고 싶은 것&#10;(표, 굵게, 목록 등 위 버튼으로 넣을 수 있어요)"></textarea>
+      </div>
       <div class="saved" id="memoSaved"></div>
     </section>
 
@@ -722,6 +741,7 @@
     $('sumNet').textContent = (net > 0 ? '+' : '') + fmt(net) + '원';
     $('sumNet').className = net < 0 ? 'c-out' : net > 0 ? 'c-in' : '';
     if (document.activeElement !== $('memoInput')) $('memoInput').value = db.memo;
+    if (memoMode === 'view') renderMemoView();
     requestAnimationFrame(fitAmounts);
   }
   function fitAmounts() {
@@ -745,12 +765,36 @@
     sx = null;
   });
 
-  // 메인 메모장
+  // 메인 메모장 (마크다운: 보기 / 편집)
+  let memoMode = 'view';
+  const toggleTask = (text, idx, on) => { let n = -1; return text.replace(/^(\s*(?:[-*+]|\d+\.)\s+)\[( |x|X)\]/gm, (m, pre) => (++n === idx) ? `${pre}[${on ? 'x' : ' '}]` : m); };
+  function renderMemoView() {
+    $('memoView').innerHTML = db.memo.trim() ? renderMd(db.memo) : '<p class="md-empty">눌러서 적어 보세요.</p>';
+    $('memoView').querySelectorAll('li > input[type=checkbox]').forEach((cb, i) => { cb.disabled = false; cb.dataset.idx = i; });
+  }
+  function setMemoMode(mode) {
+    memoMode = mode;
+    $('memoView').hidden = mode !== 'view';
+    $('memoEdit').hidden = mode !== 'edit';
+    $('memoModeBtn').textContent = mode === 'view' ? '편집' : '완료';
+    if (mode === 'view') { saveMemo.flush(); renderMemoView(); }
+    else { $('memoInput').value = db.memo; const t = $('memoInput'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  }
+  $('memoModeBtn').onclick = () => setMemoMode(memoMode === 'view' ? 'edit' : 'view');
+  $('memoView').addEventListener('click', e => { if (e.target.closest('a, input')) return; setMemoMode('edit'); });
+  $('memoView').addEventListener('change', e => {
+    const cb = e.target; if (cb.type !== 'checkbox') return;
+    db.memo = toggleTask(db.memo, Number(cb.dataset.idx), cb.checked); db.memoU = Date.now();
+    $('memoInput').value = db.memo; save();
+  });
   const saveMemo = debounce(() => {
     if (db.memo === $('memoInput').value) return;
     db.memo = $('memoInput').value; db.memoU = Date.now(); save(); $('memoSaved').textContent = '저장됨';
   }, 500);
-  $('memoInput').addEventListener('input', () => { $('memoSaved').textContent = ''; saveMemo(); });
+  $('memoInput').addEventListener('input', () => {
+    $('memoSaved').textContent = ''; saveMemo();
+    const t = $('memoInput'), y = window.scrollY; t.style.height = 'auto'; t.style.height = Math.max(140, t.scrollHeight + 4) + 'px'; window.scrollTo(0, y);
+  });
   $('memoInput').addEventListener('blur', saveMemo.flush);
 
   // ---------- 날짜 상세 ----------
@@ -1162,10 +1206,11 @@
   });
 
   // 서식 버튼: 누를 때 글 상자 커서가 사라지지 않게 함
-  $('mdTools').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
-  $('mdTools').addEventListener('click', e => {
+  function bindMdTools(bar, ta) {
+  bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  bar.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const t = $('noteBody'); t.focus();
+    const t = ta; t.focus();
     let s0 = t.selectionStart, s1 = t.selectionEnd;
     const v = t.value, sel = v.slice(s0, s1);
     const wrap = (mark, ph) => {
@@ -1203,6 +1248,9 @@
     }
     t.dispatchEvent(new Event('input'));
   });
+  }
+  bindMdTools($('mdTools'), $('noteBody'));
+  bindMdTools($('memoTools'), $('memoInput'));
 
   // .md 파일로 저장
   const safeName = s => (s || '제목 없음').replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 80) || '제목 없음';
