@@ -788,9 +788,10 @@
       const evs = sortEvents(day.events.filter(e => e.show !== false)), shown = evs.slice(0, 2);
       const evHtml = shown.map(e => `<span class="ev" data-full="${esc(e.title)}">${esc(e.title)}</span>`).join('')
         + (evs.length > 2 ? `<span class="ev-more">+${evs.length - 2}</span>` : '');
-      html += `<button class="${cls}" data-key="${k}"><span class="num">${d}</span>${evHtml}
+      // 칸 안 순서 고정: 날짜 → 돈 → 일정 → (맨 아래) 체크리스트
+      html += `<button class="${cls}" data-key="${k}"><span class="num">${d}</span>
         ${i ? `<span class="amt c-in">+${fmt(i)}</span>` : ''}${o ? `<span class="amt c-out">-${fmt(o)}</span>` : ''}
-        <span class="marks">${marks}</span></button>`;
+        ${evHtml}<span class="marks">${marks}</span></button>`;
     }
     $('days').innerHTML = html;
     $('sumOut').textContent = fmt(mo) + '원';
