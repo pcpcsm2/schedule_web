@@ -100,6 +100,16 @@
   .sheet h3 small { color: var(--sub); font-weight: 600; font-size: 13px; }
   .sheet .add-row { margin-bottom: 8px; }
   .sheet .cats { margin-bottom: 8px; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 2px 12px; cursor: pointer; }
+  .switch-row > span:first-child { font-size: 15px; font-weight: 700; display: flex; flex-direction: column; }
+  .switch-row small { font-size: 12px; font-weight: 500; color: var(--sub); margin-top: 2px; }
+  .switch-row input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch { width: 46px; height: 28px; border-radius: 14px; background: #d4d7dd; position: relative; flex-shrink: 0; transition: background .15s; }
+  .switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: left .15s; }
+  .switch-row input:checked + .switch { background: var(--accent); }
+  .switch-row input:checked + .switch::after { left: 21px; }
+  .ev-hidden-tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-left: 6px; vertical-align: 2px; }
+  .ev-item.off .tt { color: var(--sub); }
   .f-label { display: block; font-size: 13px; font-weight: 700; color: var(--sub); margin: 4px 2px 5px; }
   .f-label small { font-weight: 500; }
   .sheet input[type=date], .sheet input[type=time] { min-height: 44px; }
@@ -418,6 +428,8 @@
     <div class="add-row"><input id="evTime" type="time"><button type="button" class="clear-btn" id="evTimeClear">시간 없음</button></div>
     <label class="f-label">제목 <small>(달력에 보이는 글자)</small></label>
     <div class="add-row"><input id="evTitle" placeholder="예: 치과, 면접, 친구 생일" autocomplete="off" maxlength="60" required></div>
+    <label class="switch-row"><span>달력에 표시<small>끄면 이 날짜 화면에서만 보여요</small></span>
+      <input type="checkbox" id="evShow" checked><span class="switch"></span></label>
     <label class="f-label">메모</label>
     <textarea id="evMemo" placeholder="장소, 준비물 등" style="min-height:80px"></textarea>
     <div class="actions">
@@ -773,7 +785,7 @@
       let marks = '';
       if (day.todos.length) marks += `<span class="todo-badge ${doneCnt === day.todos.length ? 'done' : ''}">${svg('check')}${doneCnt}/${day.todos.length}</span>`;
       if (day.note.trim()) marks += `<span class="dot"></span>`;
-      const evs = sortEvents(day.events), shown = evs.slice(0, 2);
+      const evs = sortEvents(day.events.filter(e => e.show !== false)), shown = evs.slice(0, 2);
       const evHtml = shown.map(e => `<span class="ev" data-full="${esc(e.title)}">${esc(e.title)}</span>`).join('')
         + (evs.length > 2 ? `<span class="ev-more">+${evs.length - 2}</span>` : '');
       html += `<button class="${cls}" data-key="${k}"><span class="num">${d}</span>${evHtml}
@@ -884,8 +896,8 @@
     $('todoCount').textContent = day.todos.length ? `${done}/${day.todos.length} 완료` : '';
     const evs = sortEvents(day.events);
     $('eventList').innerHTML = evs.length ? evs.map(e => `
-      <button class="ev-item" data-id="${e.id}"><span class="tm ${e.time ? '' : 'all'}">${e.time ? timeLabel(e.time) : '하루 종일'}</span>
-        <span class="bd"><div class="tt">${esc(e.title)}</div>${e.memo ? `<div class="mm">${esc(e.memo)}</div>` : ''}</span></button>`).join('')
+      <button class="ev-item ${e.show === false ? 'off' : ''}" data-id="${e.id}"><span class="tm ${e.time ? '' : 'all'}">${e.time ? timeLabel(e.time) : '하루 종일'}</span>
+        <span class="bd"><div class="tt">${esc(e.title)}${e.show === false ? '<span class="ev-hidden-tag">달력에 안 보임</span>' : ''}</div>${e.memo ? `<div class="mm">${esc(e.memo)}</div>` : ''}</span></button>`).join('')
       : '<div class="ev-empty">일정이 없어요.</div>';
     $('todoList').innerHTML = day.todos.map(t => `
       <li class="${t.done ? 'done' : ''}" data-id="${t.id}"><input type="checkbox" ${t.done ? 'checked' : ''}>
@@ -970,6 +982,7 @@
     $('evTime').value = e ? e.time || '' : '';
     $('evTitle').value = e ? e.title : '';
     $('evMemo').value = e ? e.memo || '' : '';
+    $('evShow').checked = e ? e.show !== false : true;
     $('evDelete').hidden = !e;
     $('eventSheet').classList.add('on');
     if (!e) setTimeout(() => $('evTitle').focus(), 50);
@@ -984,7 +997,7 @@
     const title = $('evTitle').value.trim(), date = $('evDate').value;
     if (!title) return $('evTitle').focus();
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) return $('evDate').focus();
-    const data = { title, time: $('evTime').value || '', memo: $('evMemo').value.trim() };
+    const data = { title, time: $('evTime').value || '', memo: $('evMemo').value.trim(), show: $('evShow').checked };
     if (evId) {
       const from = getDay(evKey), old = from.events.find(x => x.id === evId);
       if (date === evKey) { Object.assign(old, data); setDay(evKey, from); }
