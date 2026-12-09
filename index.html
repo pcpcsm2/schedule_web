@@ -38,6 +38,8 @@
 
   /* 아래 탭 */
   body.typing .tabbar { display: none; }
+  .update-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabh) + 12px + env(safe-area-inset-bottom)); z-index: 40;
+    background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; padding: 11px 18px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.25); white-space: nowrap; }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line);
     display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
   .tabbar button { flex: 1; max-width: 180px; height: var(--tabh); display: flex; flex-direction: column; align-items: center;
@@ -345,6 +347,8 @@
   <div class="site-url">https://pcpcsm2.github.io/schedule_web/</div>
 </div>
 
+<button class="update-bar" id="updateBar" hidden>새 버전이 있어요 · 눌러서 업데이트</button>
+
 <nav class="tabbar">
   <button data-tab="cal"><span class="ic"><i data-i="cal"></i></span>달력</button>
   <button data-tab="study"><span class="ic"><i data-i="book"></i></span>공부</button>
@@ -553,6 +557,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
+  const APP_VERSION = '16';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -1698,6 +1703,19 @@
     go('#/cal', true); route();
     alert('불러왔어요.');
   };
+
+  // ---------- 새 버전 알림 ----------
+  // 앱이 백그라운드에 계속 떠 있으면 옛 화면이 남아 있으므로, 새 버전이 올라오면 알려줌
+  async function checkUpdate() {
+    try {
+      const v = (await (await fetch('version.txt', { cache: 'no-store' })).text()).trim();
+      if (v && v !== APP_VERSION) $('updateBar').hidden = false;
+    } catch {}
+  }
+  $('updateBar').onclick = () => { saveMemo.flush(); saveDayNote.flush(); saveNote.flush(); location.reload(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+  setInterval(() => { if (!document.hidden) checkUpdate(); }, 10 * 60000);
+  checkUpdate();
 
   route();
   showStatus('');

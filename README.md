@@ -27,4 +27,4 @@
 
 ## 수정할 때
 
-`index.html`을 고쳐서 올리면, 인터넷이 될 때 앱을 다시 열면 새 버전이 반영된다. `sw.js`의 `CACHE` 버전도 올려 둔다.
+`index.html`을 고쳐서 올릴 때 버전 숫자 세 곳을 같이 올린다: `index.html`의 `APP_VERSION`, `version.txt`, `sw.js`의 `CACHE`. 앱이 열려 있으면 "새 버전이 있어요" 알림이 뜨고, 누르면 새로 고침된다.
