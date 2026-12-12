@@ -321,6 +321,7 @@
         <button type="button" data-md="task"><i data-i="task"></i>체크</button>
         <button type="button" data-md="table">표</button>
         <button type="button" data-md="pipe" aria-label="세로줄 | 넣기" style="min-width:44px;font-size:18px">|</button>
+        <button type="button" data-md="br" aria-label="줄바꿈 태그 넣기" style="font-family:monospace;font-size:13px">&lt;br&gt;</button>
         <button type="button" data-md="quote"><i data-i="quote"></i>인용</button>
         <button type="button" data-md="hr"><i data-i="minus"></i>줄</button>
         </div>
@@ -541,6 +542,7 @@
         <button type="button" data-md="task"><i data-i="task"></i>체크</button>
         <button type="button" data-md="table">표</button>
         <button type="button" data-md="pipe" aria-label="세로줄 | 넣기" style="min-width:44px;font-size:18px">|</button>
+        <button type="button" data-md="br" aria-label="줄바꿈 태그 넣기" style="font-family:monospace;font-size:13px">&lt;br&gt;</button>
         <button type="button" data-md="quote"><i data-i="quote"></i>인용</button>
         <button type="button" data-md="hr"><i data-i="minus"></i>줄</button>
       </div>
@@ -557,7 +559,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '16';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '17';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -1517,6 +1519,7 @@
       case 'quote': prefixLines(l => /^> /.test(l) ? l.slice(2) : '> ' + strip(l)); break;
       case 'hr': insertBlock('---\n'); break;
       case 'pipe': t.setRangeText('|', s0, s1, 'end'); break;
+      case 'br': t.setRangeText('<br>', s0, s1, 'end'); break;
       case 'star': t.setRangeText('*', s0, s1, 'end'); break;
       case 'table': insertBlock('| 항목 | 내용 |\n| --- | --- |\n|  |  |\n|  |  |', 2, 2); break;
     }
