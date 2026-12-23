@@ -74,8 +74,8 @@ for (const r of rows) {
   const name = clean(r.name), sym = String(r.symbol).trim().toUpperCase(), prev = byName.get(name);
   if (!prev) { byName.set(name, { symbol: sym, name, cap: r.cap, parts: [{ symbol: sym, cap: r.cap }] }); continue; }
   prev.parts.push({ symbol: sym, cap: r.cap });
-  // 두 값이 거의 같으면 회사 전체 시총이 중복 표기된 것, 다르면 주식별 값이라 더함
-  if (Math.abs(prev.cap - r.cap) > Math.max(prev.cap, r.cap) * 0.01) prev.cap += r.cap; else prev.cap = Math.max(prev.cap, r.cap);
+  // nasdaq.com 은 주식마다 '회사 전체' 시총을 적어 준다 (알파벳 GOOGL·GOOG 둘 다 회사 전체 값). 더하지 않고 큰 값 사용
+  prev.cap = Math.max(prev.cap, r.cap);
   if (r.cap > prev.cap / 2 && sym === 'GOOGL') prev.symbol = sym;
 }
 const list = [...byName.values()].sort((a, b) => b.cap - a.cap);
