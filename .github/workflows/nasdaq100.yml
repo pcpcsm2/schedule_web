@@ -1,10 +1,12 @@
 name: 나스닥100 상위 20 갱신
 
+# 순위와 52주 주가를 받아 data 브랜치의 nasdaq100.json 에 저장한다.
+# main 이력과 GitHub Pages 배포를 건드리지 않도록 data 브랜치는 커밋 1개로 덮어쓴다.
 on:
   schedule:
-    - cron: '17 22 * * 6'   # 매주 토 22:17 UTC = 일요일 07:17 (한국)
-  workflow_dispatch:         # Actions 탭에서 직접 실행
-  push:                      # 이 파일이나 수집 스크립트를 고쳐 올리면 바로 한 번 실행
+    - cron: '17 22 * * 1-5'  # 미국 장 마감 뒤 (한국 화~토 07:17)
+  workflow_dispatch:          # Actions 탭에서 직접 실행
+  push:                       # 이 파일이나 수집 스크립트를 고쳐 올리면 바로 한 번 실행
     branches: [main]
     paths:
       - scripts/nasdaq100.mjs
@@ -21,10 +23,18 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node scripts/nasdaq100.mjs
-      - name: 바뀌었으면 커밋
+      - name: 지난 데이터 가져오기
         run: |
+          rm -f nasdaq100.json
+          git fetch --depth=1 origin data && git show FETCH_HEAD:nasdaq100.json > nasdaq100.json || git show HEAD:nasdaq100.json > nasdaq100.json || true
+      - run: node scripts/nasdaq100.mjs
+      - name: data 브랜치에 저장
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir /tmp/out && cp nasdaq100.json /tmp/out/ && cd /tmp/out
+          git init -q -b data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nasdaq100.json
-          git diff --cached --quiet || (git commit -m "나스닥100 상위 20 갱신" && git push)
+          git add nasdaq100.json && git commit -qm "나스닥100 데이터 $(date -u +%F)"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data

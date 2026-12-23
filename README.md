@@ -39,6 +39,6 @@
 ## 나스닥100 상위 20
 
 - 첫 화면 저축 카드 아래. 시가총액 순 상위 20개 회사 이름·티커, 지난주 대비 순위 변화.
-- `.github/workflows/nasdaq100.yml`이 매주 일요일 07:17(한국)에 `scripts/nasdaq100.mjs`를 실행해 `nasdaq100.json`을 갱신·커밋한다. 데이터: nasdaq.com 나스닥100 구성 종목.
+- `.github/workflows/nasdaq100.yml`이 평일 미국 장 마감 뒤(한국 화~토 07:17)에 `scripts/nasdaq100.mjs`를 실행해 순위와 52주 주가(종가·고점·저점)를 받아 `data` 브랜치의 `nasdaq100.json`에 덮어쓴다 (main 이력·Pages 배포와 분리). 데이터: nasdaq.com 나스닥100 구성 종목.
 - 바로 갱신하려면 GitHub 레포 → Actions → "나스닥100 상위 20 갱신" → Run workflow.
-- 앱은 raw.githubusercontent.com의 `nasdaq100.json`을 먼저 읽는다 (Pages 배포를 기다리지 않음). 한글 이름은 `index.html`의 `NAS_KO`.
+- 앱은 raw.githubusercontent.com의 data 브랜치 파일을 읽는다. 이름 옆 점: 52주 범위 하위 20% 파랑, 상위 20% 빨강, 나머지 초록. 이름을 누르면 52주 막대·그래프. 한글 이름은 `index.html`의 `NAS_KO`.
