@@ -1,0 +1,127 @@
+{
+ "updated": "2026-12-23",
+ "source": "nasdaq.com",
+ "count": 100,
+ "top": [
+  {
+   "rank": 1,
+   "symbol": "GOOGL",
+   "name": "Alphabet Inc.",
+   "prev": null
+  },
+  {
+   "rank": 2,
+   "symbol": "AAPL",
+   "name": "Apple Inc.",
+   "prev": null
+  },
+  {
+   "rank": 3,
+   "symbol": "MSFT",
+   "name": "Microsoft Corporation",
+   "prev": null
+  },
+  {
+   "rank": 4,
+   "symbol": "NVDA",
+   "name": "NVIDIA Corporation",
+   "prev": null
+  },
+  {
+   "rank": 5,
+   "symbol": "AMZN",
+   "name": "Amazon.com, Inc.",
+   "prev": null
+  },
+  {
+   "rank": 6,
+   "symbol": "SPCX",
+   "name": "Space Exploration Technologies Corp.",
+   "prev": null
+  },
+  {
+   "rank": 7,
+   "symbol": "META",
+   "name": "Meta Platforms, Inc.",
+   "prev": null
+  },
+  {
+   "rank": 8,
+   "symbol": "AVGO",
+   "name": "Broadcom Inc.",
+   "prev": null
+  },
+  {
+   "rank": 9,
+   "symbol": "ANT",
+   "name": "Anthropic, PBC",
+   "prev": null
+  },
+  {
+   "rank": 10,
+   "symbol": "TSLA",
+   "name": "Tesla, Inc.",
+   "prev": null
+  },
+  {
+   "rank": 11,
+   "symbol": "WMT",
+   "name": "Walmart Inc.",
+   "prev": null
+  },
+  {
+   "rank": 12,
+   "symbol": "MU",
+   "name": "Micron Technology, Inc.",
+   "prev": null
+  },
+  {
+   "rank": 13,
+   "symbol": "AMD",
+   "name": "Advanced Micro Devices, Inc.",
+   "prev": null
+  },
+  {
+   "rank": 14,
+   "symbol": "ASML",
+   "name": "ASML Holding N.V. New York Registry Shares",
+   "prev": null
+  },
+  {
+   "rank": 15,
+   "symbol": "CSCO",
+   "name": "Cisco Systems, Inc.",
+   "prev": null
+  },
+  {
+   "rank": 16,
+   "symbol": "PLTR",
+   "name": "Palantir Technologies Inc.",
+   "prev": null
+  },
+  {
+   "rank": 17,
+   "symbol": "COST",
+   "name": "Costco Wholesale Corporation",
+   "prev": null
+  },
+  {
+   "rank": 18,
+   "symbol": "PANW",
+   "name": "Palo Alto Networks, Inc.",
+   "prev": null
+  },
+  {
+   "rank": 19,
+   "symbol": "INTC",
+   "name": "Intel Corporation",
+   "prev": null
+  },
+  {
+   "rank": 20,
+   "symbol": "TXN",
+   "name": "Texas Instruments Incorporated",
+   "prev": null
+  }
+ ]
+}
