@@ -72,7 +72,8 @@ if (!rows) { note('error', '모든 출처에서 받지 못함. 기존 nasdaq100.
 const byName = new Map();
 for (const r of rows) {
   const name = clean(r.name), sym = String(r.symbol).trim().toUpperCase(), prev = byName.get(name);
-  if (!prev) { byName.set(name, { symbol: sym, name, cap: r.cap }); continue; }
+  if (!prev) { byName.set(name, { symbol: sym, name, cap: r.cap, parts: [{ symbol: sym, cap: r.cap }] }); continue; }
+  prev.parts.push({ symbol: sym, cap: r.cap });
   // 두 값이 거의 같으면 회사 전체 시총이 중복 표기된 것, 다르면 주식별 값이라 더함
   if (Math.abs(prev.cap - r.cap) > Math.max(prev.cap, r.cap) * 0.01) prev.cap += r.cap; else prev.cap = Math.max(prev.cap, r.cap);
   if (r.cap > prev.cap / 2 && sym === 'GOOGL') prev.symbol = sym;
@@ -81,7 +82,7 @@ const list = [...byName.values()].sort((a, b) => b.cap - a.cap);
 
 const prevRank = {};
 if (existsSync(OUT)) { try { for (const x of JSON.parse(readFileSync(OUT, 'utf8')).top) prevRank[x.symbol] = x.rank; } catch {} }
-const top = list.slice(0, TOP).map((x, i) => ({ rank: i + 1, symbol: x.symbol, name: x.name, prev: prevRank[x.symbol] ?? null }));
+const top = list.slice(0, TOP).map((x, i) => ({ rank: i + 1, symbol: x.symbol, name: x.name, cap: x.cap, ...(x.parts.length > 1 ? { parts: x.parts } : {}), prev: prevRank[x.symbol] ?? null }));
 const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 writeFileSync(OUT, JSON.stringify({ updated: kst, source, count: list.length, top }, null, 1) + '\n');
 note('notice', `${source}: ` + top.map(x => `${x.rank}.${x.symbol}`).join(' '));
