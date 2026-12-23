@@ -455,7 +455,6 @@
         <div class="add-row"><input id="amountInput" inputmode="numeric" placeholder="금액" autocomplete="off"></div>
         <div class="cats" id="catPick"></div>
         <div class="cats two" id="acctPick" hidden></div>
-        <div class="cats two" id="inPick" hidden></div>
         <div class="add-row">
           <input id="purposeInput" placeholder="메모 (예: 김밥천국 점심)" autocomplete="off" enterkeyhint="done">
           <button class="add" type="submit">추가</button>
@@ -606,7 +605,6 @@
     <div class="add-row"><input id="edAmount" inputmode="numeric" placeholder="금액" autocomplete="off"></div>
     <div class="cats" id="edCats"></div>
     <div class="cats two" id="edAccts" hidden></div>
-    <div class="cats two" id="edInCats" hidden></div>
     <div class="add-row"><input id="edMemo" placeholder="메모" autocomplete="off" enterkeyhint="done"></div>
     <div class="actions">
       <button type="button" class="danger" id="edDelete">삭제</button>
@@ -704,7 +702,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '25';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '26';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -912,12 +910,9 @@
   const ACCTS = [
     { k: '연저펀', ic: 'piggy', c: '#12a594' },
     { k: 'ISA', ic: 'piggy', c: '#0d74ce' },
-    { k: '머니박스', ic: 'piggy', c: '#f76b15' },
     { k: '종합매매계좌', ic: 'piggy', c: '#8e4ec6' },
+    { k: '머니박스', ic: 'piggy', c: '#f76b15' },
   ];
-  // 수입 항목
-  const INCATS = [{ k: '월급', ic: 'brief' }, { k: '기타', ic: 'box' }];
-  const incOf = x => x.cat || (/월급|급여|salary|연봉/i.test(x.purpose || '') ? '월급' : '기타');
   // 예전 이름으로 저장된 기록도 새 이름으로 읽기
   const ACCT_ALIAS = { '일반계좌': '종합매매계좌' };
   const acctOf = x => ACCT_ALIAS[x.acct] || x.acct;
@@ -938,7 +933,7 @@
   }
   const catOf = x => x.cat || guessCat(x.purpose) || NONE;
   function chipHtml(x) {
-    if (x.type === 'in') return `<span class="chip inc">${svg(incOf(x) === '월급' ? 'brief' : 'box')}${incOf(x)}</span>`;
+    if (x.type === 'in') return '';
     if (x.type === 'save') return `<span class="chip save">${svg('piggy')}${esc(acctOf(x) || '저축')}</span>`;
     const k = catOf(x), info = catInfo(k);
     const cls = x.cat ? '' : k === NONE ? 'none' : 'guess';
@@ -1267,15 +1262,11 @@
   let pickedAcct = null;
   renderCatButtons($('acctPick'), null, ACCTS);
   bindCatButtons($('acctPick'), k => { pickedAcct = k; });
-  let pickedIn = null;
-  renderCatButtons($('inPick'), null, INCATS);
-  bindCatButtons($('inPick'), k => { pickedIn = k; });
   document.querySelectorAll('.type-toggle button').forEach(b => b.onclick = () => {
     moneyType = b.dataset.type;
     document.querySelectorAll('.type-toggle button').forEach(x => x.classList.toggle('on', x === b));
     $('catPick').hidden = moneyType !== 'out';
     $('acctPick').hidden = moneyType !== 'save';
-    $('inPick').hidden = moneyType !== 'in';
     $('purposeInput').placeholder = moneyType === 'in' ? '메모 (예: 알바비, 용돈)' : moneyType === 'save' ? '메모 (예: 정기 납입)' : '메모 (예: 김밥천국 점심)';
   });
   $('amountInput').addEventListener('input', e => {
@@ -1288,18 +1279,15 @@
     if (!amount) { $('amountInput').focus(); return; }
     if (moneyType === 'out' && !pickedCat) { $('catPick').classList.add('need'); return; }
     if (moneyType === 'save' && !pickedAcct) { $('acctPick').classList.add('need'); return; }
-    if (moneyType === 'in' && !pickedIn) { $('inPick').classList.add('need'); return; }
     const day = getDay(curKey);
     const entry = { id: uid(), type: moneyType, amount, purpose: $('purposeInput').value.trim() };
     if (moneyType === 'out') entry.cat = pickedCat;
     if (moneyType === 'save') entry.acct = pickedAcct;
-    if (moneyType === 'in') entry.cat = pickedIn;
     day.money.push(entry);
     setDay(curKey, day);
     $('amountInput').value = ''; $('purposeInput').value = '';
     pickedCat = null; renderCatButtons($('catPick'), null);
     pickedAcct = null; renderCatButtons($('acctPick'), null, ACCTS);
-    pickedIn = null; renderCatButtons($('inPick'), null, INCATS);
     renderDay();
   };
   $('moneyList').addEventListener('click', e => {
@@ -1426,37 +1414,36 @@
   let yrY = null;
   function showYear(y) {
     yrY = y; viewY = y;
-    const ms = Array.from({ length: 12 }, () => ({ o: 0, s: 0, i: 0, sal: 0, acc: {} }));
+    const ms = Array.from({ length: 12 }, () => ({ o: 0, s: 0, i: 0, acc: {} }));
     for (const [k, d] of Object.entries(db.days)) {
       if (!k.startsWith(y + '-') || !d.money) continue;
       const m = ms[Number(k.slice(5, 7)) - 1];
       d.money.forEach(x => {
-        if (x.type === 'in') { m.i += x.amount; if (incOf(x) === '월급') m.sal += x.amount; }
+        if (x.type === 'in') m.i += x.amount;
         else if (x.type === 'save') { m.s += x.amount; const a = acctOf(x) || '기타'; m.acc[a] = (m.acc[a] || 0) + x.amount; }
         else m.o += x.amount;
       });
     }
-    const tot = ms.reduce((t, m) => { t.o += m.o; t.s += m.s; t.i += m.i; t.sal += m.sal;
-      for (const a in m.acc) t.acc[a] = (t.acc[a] || 0) + m.acc[a]; return t; }, { o: 0, s: 0, i: 0, sal: 0, acc: {} });
+    const tot = ms.reduce((t, m) => { t.o += m.o; t.s += m.s; t.i += m.i;
+      for (const a in m.acc) t.acc[a] = (t.acc[a] || 0) + m.acc[a]; return t; }, { o: 0, s: 0, i: 0, acc: {} });
     const t = new Date(), curY = t.getFullYear(), curM = t.getMonth();
     // 월평균은 기록이 있는 달만으로 계산 (앱을 쓰기 전 달은 빼기)
     const passed = ms.filter(m => m.o || m.s || m.i).length;
     const avg = n => passed ? fmt(Math.round(n / passed)) + '원' : '-';
     $('yrTitle').textContent = `${y}년`;
-    const salN = ms.filter(m => m.sal).length;
-    $('yrSalary').innerHTML = `<div style="font-size:13px;color:var(--sub)">${y}년 월급</div><div class="sal-big">${fmt(tot.sal)}원</div>
-      <div style="font-size:13px;color:var(--sub)">${salN ? `월평균 ${fmt(Math.round(tot.sal / salN))}원 (${salN}개월)` : '월급으로 적은 수입이 아직 없어요.'}${tot.i > tot.sal ? ` · 기타 수입 ${fmt(tot.i - tot.sal)}원` : ''}</div>`;
+    const salN = ms.filter(m => m.i).length;
+    $('yrSalary').innerHTML = `<div style="font-size:13px;color:var(--sub)">${y}년 월급</div><div class="sal-big">${fmt(tot.i)}원</div>
+      <div style="font-size:13px;color:var(--sub)">${salN ? `월평균 ${fmt(Math.round(tot.i / salN))}원 (${salN}개월)` : '아직 적은 월급이 없어요.'}</div>`;
     $('yrTop').innerHTML = `
       <div><div class="k">1년 저축</div><div class="v c-save">${fmt(tot.s)}원</div><div class="s">월평균 ${avg(tot.s)}${passed ? ` (${passed}개월)` : ''}</div></div>
       <div><div class="k">1년 지출</div><div class="v c-out">${fmt(tot.o)}원</div><div class="s">월평균 ${avg(tot.o)}${passed ? ` (${passed}개월)` : ''}</div></div>
-      <div style="grid-column:1/-1" class="s">${ACCTS.map(a => `${a.k} <b style="color:var(--text)">${fmt(tot.acc[a.k] || 0)}원</b>`).join(' · ')} · 수입 <b class="c-in">${fmt(tot.i)}원</b></div>`;
-    const max = Math.max(1, ...ms.map(m => Math.max(m.o, m.s, m.i)));
+      <div style="grid-column:1/-1" class="s">${ACCTS.map((a, k) => (k === 2 ? '<br>' : k ? ' · ' : '') + `${a.k} <b style="color:var(--text)">${fmt(tot.acc[a.k] || 0)}원</b>`).join('')}</div>`;
+    const max = Math.max(1, ...ms.map(m => Math.max(m.o, m.s)));
     $('yrList').innerHTML = ms.map((m, i) => {
       const cur = y === curY && i === curM;
       const accTxt0 = m.s ? ACCTS.filter(a => m.acc[a.k]).map(a => `${a.k} ${fmt(m.acc[a.k])}`).concat(m.acc['기타'] ? [`기타 ${fmt(m.acc['기타'])}`] : []).join(' · ') : '';
-      const accTxt = [m.sal ? `월급 ${fmt(m.sal)}` : '', accTxt0].filter(Boolean).join(' · ');
-      return `<button class="yr-row ${!m.o && !m.s && !m.i ? 'future' : ''} ${cur ? 'cur' : ''}" data-m="${i + 1}"><span class="mo">${i + 1}월</span><span class="mid">
-        <span class="ln"><span class="k">수입</span><span class="bar"><i style="width:${m.i / max * 100}%;background:var(--in)"></i></span><span class="v c-in">${fmt(m.i)}원</span></span>
+      const accTxt = accTxt0;
+      return `<button class="yr-row ${!m.o && !m.s ? 'future' : ''} ${cur ? 'cur' : ''}" data-m="${i + 1}"><span class="mo">${i + 1}월</span><span class="mid">
         <span class="ln"><span class="k">저축</span><span class="bar"><i style="width:${m.s / max * 100}%;background:var(--save)"></i></span><span class="v c-save">${fmt(m.s)}원</span></span>
         <span class="ln"><span class="k">지출</span><span class="bar"><i style="width:${m.o / max * 100}%;background:var(--out)"></i></span><span class="v c-out">${fmt(m.o)}원</span></span>
         ${accTxt ? `<span class="acc" style="display:block;margin-left:36px">${accTxt}</span>` : ''}</span><span class="arrow">${svg('chevR')}</span></button>`;
@@ -1493,15 +1480,13 @@
   $('scList').addEventListener('click', e => { const b = e.target.closest('.ent'); if (b) openEdit(b.dataset.day, b.dataset.id); });
 
   // ---------- 지출·수입 수정 창 ----------
-  let edKey = null, edId = null, edCat = null, edAcct = null, edIn = null;
-  bindCatButtons($('edInCats'), k => { edIn = k; });
+  let edKey = null, edId = null, edCat = null, edAcct = null;
   bindCatButtons($('edCats'), k => { edCat = k; });
   bindCatButtons($('edAccts'), k => { edAcct = k; });
   function openEdit(dayKey, id) {
     const x = getDay(dayKey).money.find(m => m.id === id); if (!x) return;
     edKey = dayKey; edId = id; edCat = x.type === 'out' || !x.type ? (x.cat || guessCat(x.purpose)) : null;
     edAcct = x.type === 'save' ? (acctOf(x) || null) : null;
-    edIn = x.type === 'in' ? incOf(x) : null;
     const [y, m, d] = dayKey.split('-').map(Number);
     $('edTitle').innerHTML = x.type === 'in' ? '<span class="c-in">수입</span> 수정' : x.type === 'save' ? '<span class="c-save">저축</span> 수정' : '<span class="c-out">지출</span> 수정';
     $('edDate').textContent = `${m}월 ${d}일 (${DOW[new Date(y, m - 1, d).getDay()]})`;
@@ -1513,8 +1498,6 @@
     renderCatButtons($('edAccts'), edAcct, ACCTS);
     $('edAccts').hidden = x.type !== 'save';
     $('edAccts').classList.remove('need');
-    renderCatButtons($('edInCats'), edIn, INCATS);
-    $('edInCats').hidden = x.type !== 'in';
     $('edGoDay').hidden = !!curKey;
     $('editSheet').classList.add('on');
   }
@@ -1534,7 +1517,6 @@
     x.amount = amount; x.purpose = $('edMemo').value.trim();
     if (isOut) x.cat = edCat;
     if (x.type === 'save') x.acct = edAcct;
-    if (x.type === 'in') x.cat = edIn;
     setDay(edKey, day); closeEdit(); route();
   };
   $('edDelete').onclick = () => {
