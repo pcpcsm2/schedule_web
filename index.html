@@ -97,6 +97,19 @@
   .yr-row .acc { font-size: 11.5px; color: var(--sub); margin: 3px 0 0 36px; }
   .yr-row.future { opacity: .4; }
   .yr-row .arrow { color: #c3c7ce; display: inline-flex; align-self: center; }
+  /* 나스닥100 */
+  .nas h3 { display: flex; align-items: baseline; gap: 8px; }
+  .nas h3 small { font-size: 12px; font-weight: 500; color: var(--sub); margin-left: auto; }
+  .nas-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(10, auto); grid-auto-flow: column; column-gap: 14px; }
+  .nas-it { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); min-width: 0; font-size: 14px; }
+  .nas-it:nth-child(10n+1) { border-top: 0; }
+  .nas-it .rk { width: 20px; font-weight: 800; color: var(--sub); text-align: right; flex-shrink: 0; font-size: 13px; }
+  .nas-it .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .nas-it .tk { font-size: 10.5px; color: var(--sub); font-weight: 500; margin-left: 3px; }
+  .nas-it .chg { font-size: 10.5px; font-weight: 700; flex-shrink: 0; }
+  .nas-it .chg.up { color: var(--out); } .nas-it .chg.dn { color: var(--in); } .nas-it .chg.new { color: var(--save); }
+  .nas .empty { font-size: 13px; color: var(--sub); padding: 6px 0; }
+  .nas .foot { font-size: 11.5px; color: var(--sub); margin-top: 8px; }
   .link-btn { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; padding: 12px; font-size: 14px; font-weight: 700; color: var(--text); }
   ul.list li.tap { cursor: pointer; }
   ul.list li .txt .sub { color: var(--sub); }
@@ -331,6 +344,12 @@
       <div class="label" id="saveLabel">이번 달 저축</div>
       <div class="big" id="sumSave">0원</div>
       <div class="row" id="sumSaveAcc"></div>
+    </section>
+
+    <section class="card nas" id="nasCard">
+      <h3>나스닥100 상위 20 <small id="nasDate"></small></h3>
+      <div class="nas-grid" id="nasList"><div class="empty">불러오는 중…</div></div>
+      <div class="foot">시가총액 순 · 매주 일요일 아침 자동 갱신 · 화살표는 지난주 대비</div>
     </section>
 
     <section class="card cal">
@@ -617,7 +636,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '20';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '21';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -996,6 +1015,49 @@
     keepMemoCaret();
   }
   $('memoInput').addEventListener('blur', saveMemo.flush);
+
+  // ---------- 나스닥100 상위 20 ----------
+  // nasdaq100.json 은 GitHub Actions 가 매주 갱신. Pages 배포를 기다리지 않게 raw 주소를 먼저 읽음
+  const NAS_KO = {
+    NVDA: '엔비디아', AAPL: '애플', MSFT: '마이크로소프트', AMZN: '아마존', GOOGL: '알파벳(구글)', GOOG: '알파벳(구글)',
+    META: '메타', AVGO: '브로드컴', TSLA: '테슬라', COST: '코스트코', NFLX: '넷플릭스', PLTR: '팔란티어', AMD: 'AMD',
+    ASML: 'ASML', CSCO: '시스코', TMUS: 'T모바일', PEP: '펩시코', LIN: '린데', INTU: '인튜이트', ISRG: '인튜이티브서지컬',
+    QCOM: '퀄컴', AMGN: '암젠', TXN: '텍사스인스트루먼트', ADBE: '어도비', BKNG: '부킹홀딩스', MU: '마이크론',
+    AMAT: '어플라이드머티리얼즈', LRCX: '램리서치', KLAC: 'KLA', PDD: 'PDD(핀둬둬)', SBUX: '스타벅스', GILD: '길리어드',
+    HON: '허니웰', ADP: 'ADP', MELI: '메르카도리브레', APP: '앱러빈', SHOP: '쇼피파이', CMCSA: '컴캐스트', VRTX: '버텍스',
+    PANW: '팔로알토네트웍스', CRWD: '크라우드스트라이크', ARM: 'ARM', INTC: '인텔', MSTR: '스트래티지', ABNB: '에어비앤비',
+    ORLY: '오라일리', MAR: '메리어트', CEG: '컨스텔레이션에너지', GM: '제너럴모터스', HLT: '힐튼', KMB: '킴벌리클라크',
+    MDLZ: '몬델리즈', CTAS: '신타스', FTNT: '포티넷', DASH: '도어대시', SNPS: '시놉시스', CDNS: '케이던스', MRVL: '마벨',
+    ADI: '아날로그디바이스', REGN: '리제네론', AZN: '아스트라제네카', WDAY: '워크데이', PYPL: '페이팔', MNST: '몬스터베버리지',
+    NXPI: 'NXP', TTWO: '테이크투', EA: 'EA', LULU: '룰루레몬', KHC: '크래프트하인즈', CSX: 'CSX', AEP: 'AEP', ROP: '로퍼',
+  };
+  const nasKo = x => NAS_KO[x.symbol] || (/anthropic/i.test(x.name) ? '앤트로픽' : /medline/i.test(x.name) ? '메드라인' : x.name);
+  function renderNas(d) {
+    if (!d || !d.top || !d.top.length) { $('nasList').innerHTML = '<div class="empty">아직 순위를 받지 못했어요. 첫 갱신 후에 보여요.</div>'; $('nasDate').textContent = ''; return; }
+    const [y, m, dd] = d.updated.split('-').map(Number);
+    $('nasDate').textContent = `${y}.${m}.${dd} 기준`;
+    $('nasList').innerHTML = d.top.map(x => {
+      const chg = x.prev == null ? (d.top.some(t => t.prev != null) ? '<span class="chg new">NEW</span>' : '')
+        : x.prev > x.rank ? `<span class="chg up">▲${x.prev - x.rank}</span>` : x.prev < x.rank ? `<span class="chg dn">▼${x.rank - x.prev}</span>` : '';
+      return `<div class="nas-it" title="${esc(x.name)}"><span class="rk">${x.rank}</span><span class="nm">${esc(nasKo(x))}${nasKo(x) === x.symbol ? '' : `<span class="tk">${esc(x.symbol)}</span>`}</span>${chg}</div>`;
+    }).join('');
+  }
+  const NAS_KEY = 'myCalendar.nasdaq100';
+  try { renderNas(JSON.parse(localStorage.getItem(NAS_KEY) || 'null')); } catch { renderNas(null); }
+  async function loadNas() {
+    for (const url of ['https://raw.githubusercontent.com/pcpcsm2/schedule_web/main/nasdaq100.json', './nasdaq100.json']) {
+      try {
+        const r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) continue;
+        const d = await r.json();
+        if (!d.top) continue;
+        localStorage.setItem(NAS_KEY, JSON.stringify(d)); renderNas(d); return;
+      } catch {}
+    }
+    if (!localStorage.getItem(NAS_KEY)) renderNas(null);
+  }
+  loadNas();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNas(); });
 
   // ---------- 날짜 상세 ----------
   let curKey = null, moneyType = 'out';
