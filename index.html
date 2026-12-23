@@ -711,7 +711,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '34';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '35';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -1496,8 +1496,8 @@
       if (!k.startsWith(ym + '-') || !d.money) continue;
       d.money.forEach(x => { if (x.type === 'save') { const a = acctOf(x) || '기타'; acc[a] = (acc[a] || 0) + x.amount; tot += x.amount; } });
     }
-    $('svTitle').textContent = `${y}년 ${m}월 저축`;
-    $('yrMonth').innerHTML = `<div class="yrm-head"><span style="font-size:13px;color:var(--sub)">${m}월 저축</span><span class="v">${fmt(tot)}원</span></div>
+    $('svTitle').textContent = `${y}년 ${m}월`;
+    $('yrMonth').innerHTML = `<div style="font-size:13px;color:var(--sub)">저축 합계</div><div class="st-total" style="color:var(--save)">${fmt(tot)}원</div>
       <div class="yrm-acc">${ACCTS.map(a => `<span>${a.k}<b>${fmt(acc[a.k] || 0)}원</b></span>`).join('')}${acc['기타'] ? `<span>기타<b>${fmt(acc['기타'])}원</b></span>` : ''}</div>`;
     $('p-save').classList.add('on');
   }
