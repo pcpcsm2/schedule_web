@@ -44,3 +44,9 @@
 - `.github/workflows/nasdaq100.yml`이 평일 미국 장 마감 뒤(한국 화~토 07:17)에 `scripts/nasdaq100.mjs`를 실행해 순위와 52주 주가(종가·고점·저점)를 받아 `data` 브랜치의 `nasdaq100.json`에 덮어쓴다 (main 이력·Pages 배포와 분리). 데이터: nasdaq.com 나스닥100 구성 종목.
 - 바로 갱신하려면 GitHub 레포 → Actions → "나스닥100 상위 20 갱신" → Run workflow.
 - 앱은 raw.githubusercontent.com의 data 브랜치 파일을 읽는다. 이름 옆 점: 52주 범위 하위 20% 파랑, 상위 20% 빨강, 나머지 초록. 이름을 누르면 52주 막대·그래프. 한글 이름은 `index.html`의 `NAS_KO`.
+
+## 업데이트가 늦게 보일 때
+
+- GitHub Pages 배포 자체는 push 후 1분 안팎.
+- Pages 앞단 CDN이 파일을 최대 10분(`max-age=600`) 캐시해서, 예전에는 폰이 그동안 예전 화면을 받을 수 있었다.
+- 그래서 `sw.js`는 `index.html`·`version.txt`를 받을 때 주소 뒤에 `?_=시각`을 붙여 CDN을 건너뛰고, 업데이트 확인도 같은 방식으로 한다.
