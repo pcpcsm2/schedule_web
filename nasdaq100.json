@@ -1,126 +1,156 @@
 {
  "updated": "2026-12-23",
- "source": "nasdaq.com",
+ "source": "stockanalysis.com",
  "count": 100,
  "top": [
   {
    "rank": 1,
-   "symbol": "GOOGL",
-   "name": "Alphabet Inc.",
-   "prev": null
+   "symbol": "AAPL",
+   "name": "Apple Inc.",
+   "cap": 4960000000000,
+   "prev": 2
   },
   {
    "rank": 2,
-   "symbol": "AAPL",
-   "name": "Apple Inc.",
-   "prev": null
+   "symbol": "GOOGL",
+   "name": "Alphabet Inc.",
+   "cap": 3560000000000,
+   "parts": [
+    {
+     "symbol": "GOOGL",
+     "cap": 3560000000000
+    },
+    {
+     "symbol": "GOOG",
+     "cap": 3540000000000
+    }
+   ],
+   "prev": 1
   },
   {
    "rank": 3,
    "symbol": "MSFT",
    "name": "Microsoft Corporation",
-   "prev": null
+   "cap": 3410000000000,
+   "prev": 3
   },
   {
    "rank": 4,
    "symbol": "NVDA",
    "name": "NVIDIA Corporation",
-   "prev": null
+   "cap": 3250000000000,
+   "prev": 4
   },
   {
    "rank": 5,
    "symbol": "AMZN",
    "name": "Amazon.com, Inc.",
-   "prev": null
+   "cap": 2950000000000,
+   "prev": 5
   },
   {
    "rank": 6,
    "symbol": "SPCX",
    "name": "Space Exploration Technologies Corp.",
-   "prev": null
+   "cap": 2040000000000,
+   "prev": 6
   },
   {
    "rank": 7,
    "symbol": "META",
    "name": "Meta Platforms, Inc.",
-   "prev": null
+   "cap": 1870000000000,
+   "prev": 7
   },
   {
    "rank": 8,
    "symbol": "AVGO",
    "name": "Broadcom Inc.",
-   "prev": null
+   "cap": 1860000000000,
+   "prev": 8
   },
   {
    "rank": 9,
-   "symbol": "ANT",
-   "name": "Anthropic, PBC",
-   "prev": null
+   "symbol": "TSLA",
+   "name": "Tesla, Inc.",
+   "cap": 1550000000000,
+   "prev": 10
   },
   {
    "rank": 10,
-   "symbol": "TSLA",
-   "name": "Tesla, Inc.",
-   "prev": null
+   "symbol": "WMT",
+   "name": "Walmart Inc.",
+   "cap": 973500000000,
+   "prev": 11
   },
   {
    "rank": 11,
-   "symbol": "WMT",
-   "name": "Walmart Inc.",
-   "prev": null
+   "symbol": "MU",
+   "name": "Micron Technology, Inc.",
+   "cap": 875030000000,
+   "prev": 12
   },
   {
    "rank": 12,
-   "symbol": "MU",
-   "name": "Micron Technology, Inc.",
-   "prev": null
+   "symbol": "AMD",
+   "name": "Advanced Micro Devices, Inc.",
+   "cap": 787810000000,
+   "prev": 13
   },
   {
    "rank": 13,
-   "symbol": "AMD",
-   "name": "Advanced Micro Devices, Inc.",
-   "prev": null
+   "symbol": "CSCO",
+   "name": "Cisco Systems, Inc.",
+   "cap": 514960000000.00006,
+   "prev": 15
   },
   {
    "rank": 14,
    "symbol": "ASML",
-   "name": "ASML Holding N.V. New York Registry Shares",
-   "prev": null
+   "name": "ASML Holding N.V.",
+   "cap": 510860000000,
+   "prev": 14
   },
   {
    "rank": 15,
-   "symbol": "CSCO",
-   "name": "Cisco Systems, Inc.",
-   "prev": null
+   "symbol": "PLTR",
+   "name": "Palantir Technologies Inc.",
+   "cap": 495750000000,
+   "prev": 16
   },
   {
    "rank": 16,
-   "symbol": "PLTR",
-   "name": "Palantir Technologies Inc.",
-   "prev": null
+   "symbol": "COST",
+   "name": "Costco Wholesale Corporation",
+   "cap": 464940000000,
+   "prev": 17
   },
   {
    "rank": 17,
-   "symbol": "COST",
-   "name": "Costco Wholesale Corporation",
-   "prev": null
+   "symbol": "PANW",
+   "name": "Palo Alto Networks, Inc.",
+   "cap": 404650000000,
+   "prev": 18
   },
   {
    "rank": 18,
-   "symbol": "PANW",
-   "name": "Palo Alto Networks, Inc.",
-   "prev": null
+   "symbol": "INTC",
+   "name": "Intel Corporation",
+   "cap": 302260000000,
+   "prev": 19
   },
   {
    "rank": 19,
-   "symbol": "INTC",
-   "name": "Intel Corporation",
-   "prev": null
+   "symbol": "TXN",
+   "name": "Texas Instruments Incorporated",
+   "cap": 266690000000,
+   "prev": 20
   },
   {
    "rank": 20,
-   "symbol": "TXN",
-   "name": "Texas Instruments Incorporated",
+   "symbol": "CRWD",
+   "name": "CrowdStrike Holdings, Inc.",
+   "cap": 261209999999.99997,
    "prev": null
   }
  ]
