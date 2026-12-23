@@ -1,157 +1,157 @@
 {
  "updated": "2026-12-23",
- "source": "stockanalysis.com",
+ "source": "nasdaq.com",
  "count": 100,
  "top": [
   {
    "rank": 1,
    "symbol": "AAPL",
    "name": "Apple Inc.",
-   "cap": 4960000000000,
-   "prev": 2
+   "cap": 4963321440280,
+   "prev": 1
   },
   {
    "rank": 2,
    "symbol": "GOOGL",
    "name": "Alphabet Inc.",
-   "cap": 3560000000000,
+   "cap": 3564276480000,
    "parts": [
     {
      "symbol": "GOOGL",
-     "cap": 3560000000000
+     "cap": 3564276480000
     },
     {
      "symbol": "GOOG",
-     "cap": 3540000000000
+     "cap": 3516329880000
     }
    ],
-   "prev": 1
+   "prev": 2
   },
   {
    "rank": 3,
    "symbol": "MSFT",
    "name": "Microsoft Corporation",
-   "cap": 3410000000000,
+   "cap": 3407954941858,
    "prev": 3
   },
   {
    "rank": 4,
    "symbol": "NVDA",
    "name": "NVIDIA Corporation",
-   "cap": 3250000000000,
+   "cap": 3238320000000,
    "prev": 4
   },
   {
    "rank": 5,
    "symbol": "AMZN",
    "name": "Amazon.com, Inc.",
-   "cap": 2950000000000,
+   "cap": 2950148524026,
    "prev": 5
   },
   {
    "rank": 6,
    "symbol": "SPCX",
    "name": "Space Exploration Technologies Corp.",
-   "cap": 2040000000000,
+   "cap": 2041912928648,
    "prev": 6
   },
   {
    "rank": 7,
    "symbol": "META",
    "name": "Meta Platforms, Inc.",
-   "cap": 1870000000000,
+   "cap": 1871270846846,
    "prev": 7
   },
   {
    "rank": 8,
    "symbol": "AVGO",
    "name": "Broadcom Inc.",
-   "cap": 1860000000000,
+   "cap": 1860679743289,
    "prev": 8
   },
   {
    "rank": 9,
-   "symbol": "TSLA",
-   "name": "Tesla, Inc.",
-   "cap": 1550000000000,
-   "prev": 10
+   "symbol": "ANT",
+   "name": "Anthropic, PBC",
+   "cap": 1822327687747,
+   "prev": null
   },
   {
    "rank": 10,
-   "symbol": "WMT",
-   "name": "Walmart Inc.",
-   "cap": 973500000000,
-   "prev": 11
+   "symbol": "TSLA",
+   "name": "Tesla, Inc.",
+   "cap": 1550113556103,
+   "prev": 9
   },
   {
    "rank": 11,
-   "symbol": "MU",
-   "name": "Micron Technology, Inc.",
-   "cap": 875030000000,
-   "prev": 12
+   "symbol": "WMT",
+   "name": "Walmart Inc.",
+   "cap": 973496689260,
+   "prev": 10
   },
   {
    "rank": 12,
-   "symbol": "AMD",
-   "name": "Advanced Micro Devices, Inc.",
-   "cap": 787810000000,
-   "prev": 13
+   "symbol": "MU",
+   "name": "Micron Technology, Inc.",
+   "cap": 875030923143,
+   "prev": 11
   },
   {
    "rank": 13,
-   "symbol": "CSCO",
-   "name": "Cisco Systems, Inc.",
-   "cap": 514960000000.00006,
-   "prev": 15
+   "symbol": "AMD",
+   "name": "Advanced Micro Devices, Inc.",
+   "cap": 787810859981,
+   "prev": 12
   },
   {
    "rank": 14,
    "symbol": "ASML",
-   "name": "ASML Holding N.V.",
-   "cap": 510860000000,
+   "name": "ASML Holding N.V. New York Registry Shares",
+   "cap": 520313847750,
    "prev": 14
   },
   {
    "rank": 15,
-   "symbol": "PLTR",
-   "name": "Palantir Technologies Inc.",
-   "cap": 495750000000,
-   "prev": 16
+   "symbol": "CSCO",
+   "name": "Cisco Systems, Inc.",
+   "cap": 514962581794,
+   "prev": 13
   },
   {
    "rank": 16,
-   "symbol": "COST",
-   "name": "Costco Wholesale Corporation",
-   "cap": 464940000000,
-   "prev": 17
+   "symbol": "PLTR",
+   "name": "Palantir Technologies Inc.",
+   "cap": 495754105276,
+   "prev": 15
   },
   {
    "rank": 17,
-   "symbol": "PANW",
-   "name": "Palo Alto Networks, Inc.",
-   "cap": 404650000000,
-   "prev": 18
+   "symbol": "COST",
+   "name": "Costco Wholesale Corporation",
+   "cap": 464941219357,
+   "prev": 16
   },
   {
    "rank": 18,
-   "symbol": "INTC",
-   "name": "Intel Corporation",
-   "cap": 302260000000,
-   "prev": 19
+   "symbol": "PANW",
+   "name": "Palo Alto Networks, Inc.",
+   "cap": 404654480000,
+   "prev": 17
   },
   {
    "rank": 19,
-   "symbol": "TXN",
-   "name": "Texas Instruments Incorporated",
-   "cap": 266690000000,
-   "prev": 20
+   "symbol": "INTC",
+   "name": "Intel Corporation",
+   "cap": 302264050000,
+   "prev": 18
   },
   {
    "rank": 20,
-   "symbol": "CRWD",
-   "name": "CrowdStrike Holdings, Inc.",
-   "cap": 261209999999.99997,
-   "prev": null
+   "symbol": "TXN",
+   "name": "Texas Instruments Incorporated",
+   "cap": 266693004428,
+   "prev": 19
   }
  ]
 }
