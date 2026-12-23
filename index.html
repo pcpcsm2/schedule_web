@@ -501,10 +501,11 @@
       <button id="stPrev" aria-label="이전 달"><i data-i="chevL"></i></button>
       <button id="stNext" aria-label="다음 달"><i data-i="chevR"></i></button>
     </div>
+    <div class="card" id="stSaveCard" hidden></div>
     <div class="card">
       <div style="font-size:13px;color:var(--sub)">지출 합계</div>
       <div class="st-total" id="stTotal"></div>
-      <div style="font-size:13px;color:var(--sub)">수입 <b class="c-in" id="stIn"></b> · 저축 <b class="c-save" id="stSave"></b></div>
+      <div style="font-size:13px;color:var(--sub)" id="stInSave">수입 <b class="c-in" id="stIn"></b> · 저축 <b class="c-save" id="stSave"></b></div>
     </div>
     <div class="card" id="stList"></div>
     <div class="card" style="padding:0"><button class="link-btn" id="stYear">1년 수입·저축·지출 한눈에 보기 <i data-i="chevR"></i></button></div>
@@ -522,7 +523,7 @@
     </div>
     <div class="card" id="yrSalary"></div>
     <div class="card yr-top" id="yrTop"></div>
-    <p class="hint">달을 누르면 그 달의 항목별 지출을 볼 수 있어요.</p>
+    <p class="hint">달을 누르면 그 달의 저축과 항목별 지출을 볼 수 있어요.</p>
     <div class="card" id="yrList"></div>
   </div>
 </section>
@@ -712,7 +713,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '29';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '30';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -872,7 +873,7 @@
   function route() {
     leaveHooks.splice(0).forEach(f => f());
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-    let tab = parts[0] === 'day' || parts[0] === 'stats' || parts[0] === 'year' || parts[0] === 'save' || parts[0] === 'nas' || !parts[0] ? 'cal' : parts[0];
+    let tab = parts[0] === 'day' || parts[0] === 'stats' || parts[0] === 'year' || parts[0] === 'month' || parts[0] === 'save' || parts[0] === 'nas' || !parts[0] ? 'cal' : parts[0];
     if (!(tab === 'cal' || SECTIONS[tab])) tab = 'cal';
     document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('v-cal').classList.toggle('on', tab === 'cal');
@@ -885,6 +886,7 @@
       if (parts[0] === 'nas' && parts[1]) showNas(decodeURIComponent(parts[1]));
       if (parts[0] === 'save' && /^\d{4}-\d\d$/.test(parts[1])) showSave(parts[1]);
       if (parts[0] === 'stats' && /^\d{4}-\d\d$/.test(parts[1])) showStats(parts[1], parts[2] ? decodeURIComponent(parts[2]) : null);
+      if (parts[0] === 'month' && /^\d{4}-\d\d$/.test(parts[1])) showStats(parts[1], null, true);
       renderMonth();
     } else {
       renderFolders(tab);
@@ -906,6 +908,7 @@
     const parts = location.hash.replace(/^#\/?/, '').split('/');
     const up = parts[0] === 'nas' ? (() => { const t = new Date(); return `#/save/${t.getFullYear()}-${pad(t.getMonth() + 1)}`; })() : parts[0] === 'day' || parts[0] === 'year' || parts[0] === 'save' ? '#/cal'
       : parts[0] === 'stats' ? (parts[2] ? `#/stats/${parts[1]}` : '#/cal')
+      : parts[0] === 'month' ? `#/year/${parts[1].slice(0, 4)}`
       : parts.length > 3 ? `#/${parts.slice(0, 3).join('/')}` : `#/${parts[0]}`;
     if (history.state && history.state.inApp) history.back(); else go(up, true);
   });
@@ -1378,8 +1381,9 @@
     return out.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
   }
   let statYm = null;
-  function showStats(ym, cat) {
-    statYm = ym;
+  let statMonth = false;   // 1년 보기에서 달을 눌러 들어오면 저축 → 지출 순서로 보여줌
+  function showStats(ym, cat, monthMode) {
+    statYm = ym; statMonth = !!monthMode;
     const [y, m] = ym.split('-').map(Number);
     viewY = y; viewM = m - 1;
     const all = monthEntries(ym), outs = all.filter(x => x.type === 'out' || !x.type);
@@ -1387,6 +1391,14 @@
     $('stTitle').textContent = `${y}년 ${m}월`;
     $('stTotal').textContent = fmt(total) + '원';
     $('stIn').textContent = fmt(all.filter(x => x.type === 'in').reduce((s, x) => s + x.amount, 0)) + '원';
+    $('stInSave').hidden = statMonth; $('stSaveCard').hidden = !statMonth;
+    $('stYear').parentElement.hidden = statMonth;
+    if (statMonth) {
+      const acc = {}; let sv = 0;
+      all.filter(x => x.type === 'save').forEach(x => { const a = acctOf(x) || '기타'; acc[a] = (acc[a] || 0) + x.amount; sv += x.amount; });
+      $('stSaveCard').innerHTML = `<div style="font-size:13px;color:var(--sub)">저축 합계</div><div class="st-total" style="color:var(--save)">${fmt(sv)}원</div>
+        <div class="yrm-acc">${ACCTS.map(a => `<span>${a.k}<b>${fmt(acc[a.k] || 0)}원</b></span>`).join('')}${acc['기타'] ? `<span>기타<b>${fmt(acc['기타'])}원</b></span>` : ''}</div>`;
+    }
     $('stSave').textContent = fmt(all.filter(x => x.type === 'save').reduce((s, x) => s + x.amount, 0)) + '원';
     const groups = [...CATS.map(c => c.k), NONE].map(k => {
       const xs = outs.filter(x => catOf(x) === k);
@@ -1421,7 +1433,7 @@
   function shiftStatMonth(n) {
     const [y, m] = statYm.split('-').map(Number);
     const d = new Date(y, m - 1 + n, 1);
-    go(`#/stats/${d.getFullYear()}-${pad(d.getMonth() + 1)}`, true);
+    go(`#/${statMonth ? 'month' : 'stats'}/${d.getFullYear()}-${pad(d.getMonth() + 1)}`, true);
   }
   $('stYear').onclick = () => go(`#/year/${statYm.split('-')[0]}`);
 
@@ -1472,12 +1484,10 @@
     const max = Math.max(1, ...ms.map(m => Math.max(m.o, m.s)));
     $('yrList').innerHTML = ms.map((m, i) => {
       const cur = y === curY && i === curM;
-      const accTxt0 = m.s ? ACCTS.filter(a => m.acc[a.k]).map(a => `${a.k} ${fmt(m.acc[a.k])}`).concat(m.acc['기타'] ? [`기타 ${fmt(m.acc['기타'])}`] : []).join(' · ') : '';
-      const accTxt = accTxt0;
       return `<button class="yr-row ${!m.o && !m.s ? 'future' : ''} ${cur ? 'cur' : ''}" data-m="${i + 1}"><span class="mo">${i + 1}월</span><span class="mid">
         <span class="ln"><span class="k">저축</span><span class="bar"><i style="width:${m.s / max * 100}%;background:var(--save)"></i></span><span class="v c-save">${fmt(m.s)}원</span></span>
         <span class="ln"><span class="k">지출</span><span class="bar"><i style="width:${m.o / max * 100}%;background:var(--out)"></i></span><span class="v c-out">${fmt(m.o)}원</span></span>
-        ${accTxt ? `<span class="acc" style="display:block;margin-left:36px">${accTxt}</span>` : ''}</span><span class="arrow">${svg('chevR')}</span></button>`;
+</span><span class="arrow">${svg('chevR')}</span></button>`;
     }).join('');
     $('p-year').classList.add('on');
   }
@@ -1502,7 +1512,7 @@
   $('svNext').onclick = () => shiftSave(1);
   $('yrPrev').onclick = () => go(`#/year/${yrY - 1}`, true);
   $('yrNext').onclick = () => go(`#/year/${yrY + 1}`, true);
-  $('yrList').addEventListener('click', e => { const b = e.target.closest('.yr-row'); if (b) go(`#/stats/${yrY}-${pad(Number(b.dataset.m))}`); });
+  $('yrList').addEventListener('click', e => { const b = e.target.closest('.yr-row'); if (b) go(`#/month/${yrY}-${pad(Number(b.dataset.m))}`); });
   $('stPrev').onclick = () => shiftStatMonth(-1);
   $('stNext').onclick = () => shiftStatMonth(1);
   $('stList').addEventListener('click', e => {
