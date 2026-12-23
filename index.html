@@ -97,6 +97,20 @@
   .yr-row .acc { font-size: 11.5px; color: var(--sub); margin: 3px 0 0 36px; }
   .yr-row.future { opacity: .4; }
   .yr-row .arrow { color: #c3c7ce; display: inline-flex; align-self: center; }
+  /* 첫 화면 요약 */
+  .sum3 .label { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+  .sum3-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sum3-row button { text-align: left; padding: 10px 10px; border-radius: 12px; background: var(--bg); min-width: 0; }
+  .sum3-row button:active { background: var(--line); }
+  .sum3-row .k { font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 1px; }
+  .sum3-row .k .ico { width: 13px; height: 13px; }
+  .sum3-row b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; margin-top: 2px; }
+  .sum3-net { font-size: 13px; color: var(--sub); margin-top: 10px; }
+  .sum3-net small { font-size: 11.5px; }
+  .yrm-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .yrm-head .v { font-size: 24px; font-weight: 800; color: var(--save); }
+  .yrm-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 8px; font-size: 14px; }
+  .yrm-acc span { display: flex; justify-content: space-between; } .yrm-acc b { font-weight: 700; }
   /* 나스닥100 */
   .nas h3 { display: flex; align-items: baseline; gap: 8px; }
   .nas h3 small { font-size: 12px; font-weight: 500; color: var(--sub); margin-left: auto; }
@@ -348,28 +362,14 @@
 <div class="wrap">
   <!-- 달력 탭 -->
   <section class="view" id="v-cal">
-    <section class="card summary" id="summaryCard" role="button" aria-label="항목별 지출 보기">
-      <span class="more">항목별 <i data-i="chevR"></i></span>
-      <div class="label" id="sumLabel">이번 달 쓴 돈</div>
-      <div class="big" id="sumOut">0원</div>
-      <div class="row">
-        <span>수입 <b class="c-in" id="sumIn">0원</b></span>
-        <span>남은 돈 <b id="sumNet">0원</b></span>
+    <section class="card sum3">
+      <div class="label" id="sumLabel">이번 달</div>
+      <div class="sum3-row">
+        <button type="button" id="sumInBtn"><span class="k">수입 <i data-i="chevR"></i></span><b class="c-in" id="sumIn">0원</b></button>
+        <button type="button" id="sumSaveBtn"><span class="k">저축 <i data-i="chevR"></i></span><b class="c-save" id="sumSave">0원</b></button>
+        <button type="button" id="sumOutBtn"><span class="k">지출 <i data-i="chevR"></i></span><b class="c-out" id="sumOut">0원</b></button>
       </div>
-    </section>
-
-    <section class="card save-card" id="saveCard" role="button" aria-label="1년 저축·지출 보기">
-      <span class="more">1년 보기 <i data-i="chevR"></i></span>
-      <div class="label" id="saveLabel">이번 달 저축</div>
-      <div class="big" id="sumSave">0원</div>
-      <div class="row" id="sumSaveAcc"></div>
-    </section>
-
-    <section class="card nas" id="nasCard">
-      <h3>나스닥100 상위 20 <small id="nasDate"></small></h3>
-      <div class="nas-grid" id="nasList"><div class="empty">불러오는 중…</div></div>
-      <div class="legend"><span><i class="pdot lo"></i>52주 저점 근처(하위 20%)</span><span><i class="pdot mid"></i>중간</span><span><i class="pdot hi"></i>고점 근처(상위 20%)</span></div>
-      <div class="foot">시가총액 순 · 매일 아침 갱신 · 화살표는 1주 전 대비 · 이름을 누르면 52주 주가</div>
+      <div class="sum3-net">남은 돈 <b id="sumNet">0원</b> <small>(수입 − 저축 − 지출)</small></div>
     </section>
 
     <section class="card cal">
@@ -509,9 +509,17 @@
       <button id="yrPrev" aria-label="이전 해"><i data-i="chevL"></i></button>
       <button id="yrNext" aria-label="다음 해"><i data-i="chevR"></i></button>
     </div>
+    <div class="card" id="yrMonth"></div>
     <div class="card yr-top" id="yrTop"></div>
     <p class="hint">달을 누르면 그 달의 항목별 지출을 볼 수 있어요.</p>
     <div class="card" id="yrList"></div>
+
+    <section class="card nas" id="nasCard">
+      <h3>나스닥100 상위 20 <small id="nasDate"></small></h3>
+      <div class="nas-grid" id="nasList"><div class="empty">불러오는 중…</div></div>
+      <div class="legend"><span><i class="pdot lo"></i>52주 저점 근처(하위 20%)</span><span><i class="pdot mid"></i>중간</span><span><i class="pdot hi"></i>고점 근처(상위 20%)</span></div>
+      <div class="foot">시가총액 순 · 매일 아침 갱신 · 화살표는 1주 전 대비 · 이름을 누르면 52주 주가</div>
+    </section>
   </div>
 </section>
 
@@ -681,7 +689,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '23';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '24';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -867,7 +875,7 @@
   document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => go(`#/${b.dataset.tab}`, true));
   document.querySelectorAll('.panel .back').forEach(b => b.onclick = () => {
     const parts = location.hash.replace(/^#\/?/, '').split('/');
-    const up = parts[0] === 'day' || parts[0] === 'year' || parts[0] === 'nas' ? '#/cal'
+    const up = parts[0] === 'nas' ? `#/year/${new Date().getFullYear()}` : parts[0] === 'day' || parts[0] === 'year' ? '#/cal'
       : parts[0] === 'stats' ? (parts[2] ? `#/stats/${parts[1]}` : '#/cal')
       : parts.length > 3 ? `#/${parts.slice(0, 3).join('/')}` : `#/${parts[0]}`;
     if (history.state && history.state.inApp) history.back(); else go(up, true);
@@ -948,7 +956,7 @@
     $('monthTitle').textContent = `${viewY}년 ${viewM + 1}월`;
     const t = new Date();
     const isThisMonth = viewY === t.getFullYear() && viewM === t.getMonth();
-    $('sumLabel').textContent = isThisMonth ? '이번 달 쓴 돈' : `${viewM + 1}월에 쓴 돈`;
+    $('sumLabel').textContent = isThisMonth ? '이번 달' : `${viewY}년 ${viewM + 1}월`;
     const first = new Date(viewY, viewM, 1).getDay();
     const last = new Date(viewY, viewM + 1, 0).getDate();
     const todayKey = keyOf(t.getFullYear(), t.getMonth(), t.getDate());
@@ -985,9 +993,11 @@
     $('sumOut').textContent = fmt(mo) + '원';
     $('sumIn').textContent = fmt(mi) + '원';
     const net = mi - mo - ms;
-    $('saveLabel').textContent = isThisMonth ? '이번 달 저축' : `${viewM + 1}월 저축`;
     $('sumSave').textContent = fmt(ms) + '원';
-    $('sumSaveAcc').innerHTML = ACCTS.map(a => `<span>${a.k} <b>${fmt(accSum[a.k] || 0)}원</b></span>`).join('');
+    requestAnimationFrame(() => document.querySelectorAll('.sum3-row b').forEach(el => {
+      let sz = 17; el.style.fontSize = sz + 'px';
+      while (el.scrollWidth > el.clientWidth && sz > 11) { sz -= 0.5; el.style.fontSize = sz + 'px'; }
+    }));
     $('sumNet').textContent = (net > 0 ? '+' : '') + fmt(net) + '원';
     $('sumNet').className = net < 0 ? 'c-out' : net > 0 ? 'c-in' : '';
     if (document.activeElement !== $('memoInput')) $('memoInput').value = db.memo;
@@ -1011,8 +1021,8 @@
   $('prevBtn').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderMonth(); };
   $('nextBtn').onclick = () => { if (++viewM > 11) { viewM = 0; viewY++; } renderMonth(); };
   $('todayBtn').onclick = () => { const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth(); renderMonth(); };
-  $('summaryCard').onclick = () => go(`#/stats/${viewY}-${pad(viewM + 1)}`);
-  $('saveCard').onclick = () => go(`#/year/${viewY}`);
+  $('sumOutBtn').onclick = $('sumInBtn').onclick = () => go(`#/stats/${viewY}-${pad(viewM + 1)}`);
+  $('sumSaveBtn').onclick = () => { yrFocus = { y: viewY, m: viewM + 1 }; go(`#/year/${viewY}`); };
   $('days').addEventListener('click', e => { const b = e.target.closest('.day[data-key]'); if (b) go(`#/day/${b.dataset.key}`); });
   let sx = null, sy = null;
   $('days').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
@@ -1391,7 +1401,7 @@
   $('stYear').onclick = () => go(`#/year/${statYm.split('-')[0]}`);
 
   // ---------- 1년 저축·지출 ----------
-  let yrY = null;
+  let yrY = null, yrFocus = null;
   function showYear(y) {
     yrY = y; viewY = y;
     const ms = Array.from({ length: 12 }, () => ({ o: 0, s: 0, i: 0, acc: {} }));
@@ -1410,7 +1420,13 @@
     // 월평균은 기록이 있는 달만으로 계산 (앱을 쓰기 전 달은 빼기)
     const passed = ms.filter(m => m.o || m.s || m.i).length;
     const avg = n => passed ? fmt(Math.round(n / passed)) + '원' : '-';
-    $('yrTitle').textContent = `${y}년`;
+    $('yrTitle').textContent = `${y}년 저축`;
+    // 보고 있던 달(없으면 이번 달)의 계좌별 저축
+    const fm = yrFocus && yrFocus.y === y ? yrFocus.m : (y === curY ? curM + 1 : null);
+    $('yrMonth').hidden = !fm;
+    if (fm) { const mm = ms[fm - 1];
+      $('yrMonth').innerHTML = `<div class="yrm-head"><span style="font-size:13px;color:var(--sub)">${fm}월 저축</span><span class="v">${fmt(mm.s)}원</span></div>
+        <div class="yrm-acc">${ACCTS.map(a => `<span>${a.k}<b>${fmt(mm.acc[a.k] || 0)}원</b></span>`).join('')}</div>`; }
     $('yrTop').innerHTML = `
       <div><div class="k">1년 저축</div><div class="v c-save">${fmt(tot.s)}원</div><div class="s">월평균 ${avg(tot.s)}${passed ? ` (${passed}개월)` : ''}</div></div>
       <div><div class="k">1년 지출</div><div class="v c-out">${fmt(tot.o)}원</div><div class="s">월평균 ${avg(tot.o)}${passed ? ` (${passed}개월)` : ''}</div></div>
