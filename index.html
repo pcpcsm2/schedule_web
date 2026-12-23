@@ -107,6 +107,16 @@
   .sum3-row b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; margin-top: 2px; }
   .sum3-net { font-size: 13px; color: var(--sub); margin-top: 10px; }
   .sum3-net small { font-size: 11.5px; }
+  .pay-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .pay-row .k { font-size: 13px; color: var(--sub); }
+  .pay-row + .pay-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .pay-row .v { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+  .pay-row .v.empty { font-size: 14px; font-weight: 600; color: var(--sub); }
+  .pay-row small { font-size: 12px; color: var(--sub); font-weight: 500; }
+  #payBtn { text-align: left; width: 100%; padding: 0; }
+  #yrSalary .pay-row:last-child { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .pay-edit { display: flex; gap: 8px; margin-top: 8px; }
+  .pay-edit input { flex: 1; min-width: 0; font-size: 18px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
   .sal-big { font-size: 28px; font-weight: 800; color: var(--in); letter-spacing: -0.4px; margin: 2px 0 4px; }
   .chip.inc { background: #e6effc; color: var(--in); }
   .yrm-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -702,7 +712,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '26';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '27';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -756,6 +766,7 @@
     d.memo = d.memo || '';
     d.memoU = d.memoU || 0;
     d.del = d.del && typeof d.del === 'object' ? d.del : {};
+    d.pay = d.pay && typeof d.pay === 'object' ? d.pay : {};   // 연봉: { '2026': { v: 금액, u: 고친 시각 } }
     for (const s of Object.keys(SECTIONS)) {
       d[s] = Array.isArray(d[s]) ? d[s] : [];
       d[s].forEach(f => { f.notes = f.notes || []; f.files = f.files || []; f.u = f.u || f.created || 0; });
@@ -782,6 +793,10 @@
     }
     const memoA = a.memoU > b.memoU || (a.memoU === b.memoU && (a.memo || !b.memo));
     out.memo = memoA ? a.memo : b.memo; out.memoU = Math.max(a.memoU, b.memoU);
+    for (const y of new Set([...Object.keys(a.pay), ...Object.keys(b.pay)])) {
+      const x = a.pay[y], z = b.pay[y];
+      out.pay[y] = !z ? x : !x ? z : (x.u || 0) >= (z.u || 0) ? x : z;
+    }
     const alive = (id, t) => !(out.del[id] && out.del[id] >= (t || 0));
     const byId = (xs, ys, tf, combine) => {
       const m = new Map();
@@ -1431,9 +1446,25 @@
     const passed = ms.filter(m => m.o || m.s || m.i).length;
     const avg = n => passed ? fmt(Math.round(n / passed)) + '원' : '-';
     $('yrTitle').textContent = `${y}년`;
-    const salN = ms.filter(m => m.i).length;
-    $('yrSalary').innerHTML = `<div style="font-size:13px;color:var(--sub)">${y}년 월급</div><div class="sal-big">${fmt(tot.i)}원</div>
-      <div style="font-size:13px;color:var(--sub)">${salN ? `월평균 ${fmt(Math.round(tot.i / salN))}원 (${salN}개월)` : '아직 적은 월급이 없어요.'}</div>`;
+    // 연봉(직접 입력)과 월급(그해 마지막으로 적은 달의 수입)
+    const pay = db.pay && db.pay[y] && db.pay[y].v;
+    let lastM = -1; ms.forEach((m, i) => { if (m.i) lastM = i; });
+    $('yrSalary').innerHTML = `
+      <button type="button" class="pay-row" id="payBtn"><span class="k">${y}년 연봉 ${svg('pencil')}</span>
+        <span class="v ${pay ? '' : 'empty'}">${pay ? fmt(pay) + '원' : '눌러서 적어 주세요'}</span></button>
+      <div class="pay-edit" id="payEdit" hidden><input id="payInput" inputmode="numeric" placeholder="연봉 (원)" autocomplete="off" enterkeyhint="done">
+        <button type="button" class="add" id="paySave">저장</button></div>
+      <div class="pay-row"><span class="k">월급 ${lastM >= 0 ? `<small>(${lastM + 1}월 기준)</small>` : ''}</span>
+        <span class="v ${lastM >= 0 ? 'c-in' : 'empty'}">${lastM >= 0 ? fmt(ms[lastM].i) + '원' : '날짜에 수입으로 적으면 나와요'}</span></div>`;
+    $('payBtn').style.display = 'flex';
+    $('payBtn').onclick = () => { $('payEdit').hidden = false; $('payInput').value = pay ? fmt(pay) : ''; $('payInput').focus(); };
+    $('payInput').oninput = e => { const n = e.target.value.replace(/[^\d]/g, ''); e.target.value = n ? Number(n).toLocaleString('ko-KR') : ''; };
+    const savePay = () => {
+      const v = Number($('payInput').value.replace(/[^\d]/g, ''));
+      db.pay = db.pay || {}; db.pay[y] = { v, u: Date.now() }; save(); showYear(y);
+    };
+    $('paySave').onclick = savePay;
+    $('payInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); savePay(); } };
     $('yrTop').innerHTML = `
       <div><div class="k">1년 저축</div><div class="v c-save">${fmt(tot.s)}원</div><div class="s">월평균 ${avg(tot.s)}${passed ? ` (${passed}개월)` : ''}</div></div>
       <div><div class="k">1년 지출</div><div class="v c-out">${fmt(tot.o)}원</div><div class="s">월평균 ${avg(tot.o)}${passed ? ` (${passed}개월)` : ''}</div></div>
