@@ -617,7 +617,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '18';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '19';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -823,6 +823,8 @@
   const ACCTS = [
     { k: '연저펀', ic: 'piggy', c: '#12a594' },
     { k: 'ISA', ic: 'piggy', c: '#0d74ce' },
+    { k: '머니박스', ic: 'piggy', c: '#f76b15' },
+    { k: '일반계좌', ic: 'piggy', c: '#8e4ec6' },
   ];
   const catInfo = k => CATS.find(c => c.k === k) || { k: NONE, ic: 'help', c: '#e5484d' };
   // 항목을 고르기 전에 적은 지출은 메모 글자로 항목을 추정 (위에서부터 먼저 맞는 것)
