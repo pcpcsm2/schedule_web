@@ -141,6 +141,7 @@
   .nas .legend span { display: inline-flex; align-items: center; gap: 4px; }
   .nd-name { font-size: 13px; color: var(--sub); margin-bottom: 2px; }
   .nd-price { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
+  .nd-krw { font-size: 16px; font-weight: 700; color: var(--sub); letter-spacing: 0; margin-top: 2px; }
   .nd-sub { font-size: 13px; color: var(--sub); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
   .rng-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); margin-bottom: 6px; }
   .rng { position: relative; height: 12px; border-radius: 6px; margin: 30px 0 8px;
@@ -567,6 +568,7 @@
       <div class="chart-wrap" id="ndChart"></div>
     </div>
     <p class="hint">가격은 미국 장 마감 종가(달러) 기준이고 하루 한 번 갱신돼요. 그래프를 누르고 움직이면 그날 가격이 나와요.</p>
+    <p class="hint" id="ndFx" hidden></p>
   </div>
 </section>
 
@@ -711,7 +713,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '36';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '37';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -1130,6 +1132,8 @@
   const nasData = () => { try { return JSON.parse(localStorage.getItem(NAS_KEY) || 'null'); } catch { return null; } };
   const usd = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dDot = s => { const [y, m, d] = s.split('-').map(Number); return `${y}.${m}.${d}`; };
+  // 달러 → 원 (참고용, 시장 환율 기준)
+  const krw = (usdV, fx) => fx && fx.rate ? `약 ${fmt(Math.round(usdV * fx.rate / 100) * 100)}원` : '';
   let ndSym = null;
   function showNas(sym) {
     const d = nasData(), x = d && d.top.find(t => t.symbol === sym);
@@ -1140,18 +1144,26 @@
     $('p-nas').classList.add('on'); $('p-nas').scrollTop = 0;
     const px = x.px;
     if (!px) {
+      $('ndFx').hidden = true;
       $('ndPrice').textContent = '-'; $('ndSub').textContent = '주가를 아직 받지 못했어요.';
       $('ndRng').innerHTML = ''; $('ndRngFoot').innerHTML = ''; $('ndChart').innerHTML = ''; return;
     }
     const zone = px.pos <= 20 ? 'lo' : px.pos >= 80 ? 'hi' : 'mid';
     const zoneTxt = { lo: '저점 근처', mid: '중간', hi: '고점 근처' }[zone];
-    $('ndPrice').textContent = usd(px.last);
+    const fx = d.fx;
+    $('ndPrice').innerHTML = `${usd(px.last)}${fx ? `<div class="nd-krw">${krw(px.last, fx)}</div>` : ''}`;
     const [, m, dd] = px.asOf.split('-').map(Number);
     $('ndSub').innerHTML = `${m}월 ${dd}일 종가 · <i class="pdot ${zone}"></i>52주 ${zoneTxt} (${Math.round(px.pos)}%)`;
     const pos = Math.max(0, Math.min(100, px.pos));
     $('ndRng').innerHTML = `<span class="tip" style="left:${Math.min(88, Math.max(12, pos))}%">현재 ${usd(px.last)}</span><span class="mk" style="left:${pos}%"></span>`;
     $('ndRngFoot').innerHTML = `<div><small>52주 저점</small><b class="c-in">${usd(px.lo)}</b><small>${dDot(px.loD)}</small></div>
       <div class="r"><small>52주 고점</small><b class="c-out">${usd(px.hi)}</b><small>${dDot(px.hiD)}</small></div>`;
+    if (fx) $('ndRngFoot').innerHTML = $('ndRngFoot').innerHTML
+      .replace(`${usd(px.lo)}</b>`, `${usd(px.lo)}</b><small style="display:block">${krw(px.lo, fx)}</small>`)
+      .replace(`${usd(px.hi)}</b>`, `${usd(px.hi)}</b><small style="display:block">${krw(px.hi, fx)}</small>`);
+    const [fy, fm2, fd] = fx ? fx.date.split('-').map(Number) : [];
+    $('ndFx').textContent = fx ? `원화는 1달러 = ${fx.rate.toLocaleString('ko-KR')}원 (${fy}.${fm2}.${fd} 기준 환율)으로 계산한 참고 금액이에요. 실제로 살 때 증권사 환율과는 조금 달라요.` : '';
+    $('ndFx').hidden = !fx;
     drawNasChart(px);
     if (!px.c || px.c.length < 230) $('ndSub').innerHTML += `<br><span style="font-size:12px">상장한 지 1년이 안 돼서 ${px.c.length}거래일 기준이에요.</span>`;
   }

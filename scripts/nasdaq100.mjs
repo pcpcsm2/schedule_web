@@ -131,5 +131,21 @@ for (const [i, x] of list.slice(0, TOP).entries()) {
   top.push({ rank: i + 1, symbol: x.symbol, name: x.name, cap: x.cap, prev: base ? (base.ranks[x.symbol] ?? null) : null, ...(base ? {} : { first: true }), px });
   await sleep(400);
 }
-writeFileSync(OUT, JSON.stringify({ updated: kst, source, count: list.length, base: base?.date || null, top, snaps }) + '\n');
+// ---------- 달러-원 환율 (원화 환산용 참고값) ----------
+async function fxRate() {
+  const tries = [
+    ['ECB(frankfurter)', async () => { const j = JSON.parse(await get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW', 'application/json')); return { rate: j.rates.KRW, date: j.date }; }],
+    ['ECB(frankfurter)', async () => { const j = JSON.parse(await get('https://api.frankfurter.app/latest?from=USD&to=KRW', 'application/json')); return { rate: j.rates.KRW, date: j.date }; }],
+    ['yahoo', async () => { const j = JSON.parse(await get('https://query1.finance.yahoo.com/v8/finance/chart/KRW=X?range=5d&interval=1d', 'application/json'));
+      const m = j.chart.result[0].meta; return { rate: m.regularMarketPrice, date: new Date(m.regularMarketTime * 1000).toISOString().slice(0, 10) }; }],
+  ];
+  for (const [src, fn] of tries) {
+    try { const r = await fn(); if (r.rate > 500 && r.rate < 5000) return { ...r, rate: Math.round(r.rate * 100) / 100, src }; throw new Error('값 이상 ' + r.rate); }
+    catch (e) { note('warning', `환율(${src}) 실패: ${e.message}`); }
+  }
+  return old?.fx || null;
+}
+const fx = await fxRate();
+writeFileSync(OUT, JSON.stringify({ updated: kst, source, count: list.length, base: base?.date || null, fx, top, snaps }) + '\n');
+note('notice', `환율: ${fx ? fx.rate + '원 (' + fx.date + ', ' + fx.src + ')' : '없음'}`);
 note('notice', `${source}: ` + top.map(x => `${x.rank}.${x.symbol}${x.px ? '$' + x.px.last + '(' + Math.round(x.px.pos) + '%)' : '(주가없음)'}`).join(' '));
