@@ -35,3 +35,28 @@ create policy "본인 파일 수정" on storage.objects for update to authentica
   using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "본인 파일 삭제" on storage.objects for delete to authenticated
   using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 3) 로그인 화면 비밀번호 힌트
+--    로그인 전에 보여야 해서, 이메일을 정확히 아는 사람은 누구나 힌트를 볼 수 있음.
+--    비밀번호를 짐작할 수 있는 힌트는 적지 말 것.
+create table if not exists public.login_hint (
+  user_id uuid primary key references auth.users on delete cascade,
+  email text not null,
+  hint text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table public.login_hint enable row level security;
+grant select, insert, update, delete on public.login_hint to authenticated;
+drop policy if exists "본인 힌트만" on public.login_hint;
+create policy "본인 힌트만" on public.login_hint
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+-- 로그인 전: 이메일을 넣으면 그 이메일의 힌트 한 줄만 돌려줌 (표 전체는 못 봄)
+create or replace function public.get_login_hint(p_email text) returns text
+language sql security definer set search_path = public as $$
+  select hint from public.login_hint where lower(email) = lower(trim(p_email)) limit 1;
+$$;
+revoke all on function public.get_login_hint(text) from public;
+grant execute on function public.get_login_hint(text) to anon, authenticated;

@@ -366,6 +366,10 @@
   .login-box input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; font-size: 16px; margin-bottom: 8px; background: #fff; outline: none; }
   .login-box input:focus { border-color: var(--accent); }
   .login-box .add { width: 100%; padding: 14px; font-size: 16px; margin-top: 6px; }
+  .login-box .remember { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--sub); margin: 4px 2px 6px; }
+  .login-box .remember input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--accent); }
+  .login-box .hint-btn { display: block; margin: 14px auto 0; font-size: 13px; color: var(--sub); text-decoration: underline; }
+  .login-box .hint-box { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 15px; white-space: pre-wrap; }
   .login-box .msg { color: var(--out); font-size: 13px; min-height: 20px; margin-top: 10px; }
   .site-url { text-align: center; font-size: 11px; color: #a3a8b0; margin-top: 18px; user-select: all; word-break: break-all; }
   @media (min-width: 900px) { .folders { grid-template-columns: repeat(3, 1fr); } }
@@ -434,7 +438,7 @@
     <div class="folders" id="folderGrid"></div>
   </section>
 
-  <div class="syncbar"><span id="syncStatus"></span><button id="logoutBtn" hidden>로그아웃</button></div>
+  <div class="syncbar"><span id="syncStatus"></span><button id="hintSetBtn" hidden>비밀번호 힌트</button><button id="logoutBtn" hidden>로그아웃</button></div>
   <div class="site-url">https://pcpcsm2.github.io/schedule_web/</div>
 </div>
 
@@ -642,10 +646,12 @@
 <section class="panel" id="p-login" style="z-index:20">
   <form class="login-box" id="loginForm">
     <h1>내 달력</h1>
-    <p>로그인하면 폰과 PC에서 같은 기록을 볼 수 있어요.</p>
     <input id="loginEmail" type="email" placeholder="이메일" autocomplete="username" required>
     <input id="loginPw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
+    <label class="remember"><input type="checkbox" id="rememberId">아이디 기억하기</label>
     <button class="add" type="submit" id="loginBtn">로그인</button>
+    <button type="button" class="hint-btn" id="hintBtn">비밀번호 힌트</button>
+    <div class="hint-box" id="hintBox" hidden></div>
     <div class="msg" id="loginMsg"></div>
   </form>
 </section>
@@ -708,7 +714,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '38';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '39';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
@@ -1943,7 +1949,7 @@
   function scheduleSync(ms) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
   function showStatus(s) {
     $('syncStatus').innerHTML = s;
-    $('logoutBtn').hidden = !user;
+    $('logoutBtn').hidden = !user; $('hintSetBtn').hidden = !user;
   }
   function statusIdle() {
     if (!user) return showStatus('');
@@ -2043,7 +2049,36 @@
       return;
     }
     $('loginPw').value = '';
+    if ($('rememberId').checked) localStorage.setItem(ID_KEY, $('loginEmail').value.trim()); else localStorage.removeItem(ID_KEY);
+    $('hintBox').hidden = true;
     setUser(data.user);
+  };
+  // 아이디 기억하기 (이 기기에만 저장, 로그아웃해도 남음)
+  const ID_KEY = 'myCalendar.loginId';
+  if (localStorage.getItem(ID_KEY)) { $('loginEmail').value = localStorage.getItem(ID_KEY); $('rememberId').checked = true; }
+  // 비밀번호 힌트: 로그인 전에 이메일로 조회
+  $('hintBtn').onclick = async () => {
+    const email = $('loginEmail').value.trim(), box = $('hintBox');
+    if (!email) { $('loginEmail').focus(); return; }
+    box.hidden = false; box.textContent = '…';
+    try {
+      const { data, error } = await sb.rpc('get_login_hint', { p_email: email });
+      if (error) throw error;
+      box.textContent = data || '힌트가 없어요.';
+    } catch { box.textContent = '힌트를 불러오지 못했어요.'; }
+  };
+  // 비밀번호 힌트 적기 (로그인한 상태에서)
+  $('hintSetBtn').onclick = async () => {
+    if (!user) return;
+    let cur = '';
+    try { const { data } = await sb.from('login_hint').select('hint').eq('user_id', user.id).maybeSingle(); cur = (data && data.hint) || ''; } catch {}
+    const hint = prompt('비밀번호 힌트', cur);
+    if (hint === null) return;
+    try {
+      const { error } = await sb.from('login_hint').upsert({ user_id: user.id, email: user.email, hint: hint.trim(), updated_at: new Date().toISOString() });
+      if (error) throw error;
+      alert('저장했어요.');
+    } catch (e) { alert('저장하지 못했어요: ' + (e.message || e)); }
   };
   $('logoutBtn').onclick = async () => {
     if (!navigator.onLine) return alert('인터넷에 연결된 상태에서 로그아웃해 주세요. (아직 안 올라간 기록이 있을 수 있어요)');
