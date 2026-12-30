@@ -241,9 +241,11 @@
   .day.other { visibility: hidden; }
   .day .num { font-size: 13px; font-weight: 600; padding-left: 3px; }
   .day.sun .num { color: var(--sun); } .day.sat .num { color: var(--sat); }
-  .day.today { background: var(--today); border-radius: 8px; }
+  /* 오늘: 검은 네모 테두리 + 날짜 숫자 검은 동그라미 / 무지출: 노란 칸 */
+  .day.today { border-radius: 8px; box-shadow: inset 0 0 0 2px var(--accent); }
+  .day.today .num { align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; padding: 0; margin-left: 1px; border-radius: 50%; background: var(--accent); color: #fff !important; font-size: 12px; }
   .day.nospend { background: #fff3c4; border-radius: 8px; }
-  .day.nospend.today { box-shadow: inset 0 0 0 2px #f2c94c; }
   .day .amt { font-size: 10.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; letter-spacing: -0.4px;
     padding-left: 2px; overflow: hidden; }
   .day .ev { display: block; font-size: 10px; font-weight: 600; line-height: 1.5; margin: 1px 1px 0; padding: 0 3px; border-radius: 4px;
@@ -718,7 +720,7 @@
 (() => {
   const SUPABASE_URL = 'https://vikwmlbyuonyzgpllfpz.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JBk1vNnXINy8jvuEfvP7Wg_A_kvvh7N'; // 공개용 키 (웹 코드에 넣는 용도)
-  const APP_VERSION = '41';   // 고칠 때마다 version.txt 와 함께 올림
+  const APP_VERSION = '42';   // 고칠 때마다 version.txt 와 함께 올림
   const KEY = 'myCalendar.v1';
   const $ = id => document.getElementById(id);
   const SECTIONS = { study: '공부', job: '취업' };
